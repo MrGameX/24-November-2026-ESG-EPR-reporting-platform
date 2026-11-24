@@ -1,0 +1,92 @@
+{
+  "entities": {
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "PII-isolated authenticated operator profile for the Hazardous Waste Portal.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the authenticated hazardous waste operator."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Verified operator email address."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Operator display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "HazardousReport": {
+      "title": "HazardousReport",
+      "description": "Saved Hazardous Waste & Special/Controlled Stream compliance ledger report owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "reportId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document identifier matching the Firestore document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Client & reporting period summary title."
+        },
+        "parties": {
+          "type": "object",
+          "description": "Issuing contractor, client, site, period, operations manager, date, and reference metadata."
+        },
+        "entries": {
+          "type": "array",
+          "description": "Bounded list (max 50) of sanitized hazardous waste stream entries (no binary file data URLs)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["reportId", "ownerId", "title", "parties", "entries", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Owner-only PII profile document (docId='profile') for Hazardous Waste Portal operators."
+    },
+    "/users/{userId}/hazardousReports/{reportId}": {
+      "schema": { "$ref": "#/entities/HazardousReport" },
+      "description": "Owner-scoped saved hazardous waste reports and chain-of-custody entries."
+    }
+  }
+}

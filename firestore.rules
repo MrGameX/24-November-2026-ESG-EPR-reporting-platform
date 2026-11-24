@@ -1,0 +1,122 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Blueprint: UserPrivateProfile
+    function isValidUserPrivateProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == userId && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: HazardousReport Parties Map
+    function isValidPartiesMap(p) {
+      return p is map
+        && p.keys().hasAll(['recyclerName', 'corporateClient', 'siteProvince', 'reportingPeriod', 'opsManager', 'reportDate', 'reportReference'])
+        && p.keys().hasOnly(['recyclerName', 'corporateClient', 'siteProvince', 'reportingPeriod', 'opsManager', 'reportDate', 'reportReference'])
+        && p.recyclerName is string && p.recyclerName.size() <= 160
+        && p.corporateClient is string && p.corporateClient.size() <= 160
+        && p.siteProvince is string && p.siteProvince.size() <= 160
+        && p.reportingPeriod is string && p.reportingPeriod.size() <= 160
+        && p.opsManager is string && p.opsManager.size() <= 160
+        && p.reportDate is string && p.reportDate.size() <= 32
+        && p.reportReference is string && p.reportReference.size() <= 120;
+    }
+
+    // Validation Blueprint: HazardousReport
+    function isValidHazardousReport(data, userId, reportId) {
+      return data.keys().hasAll(['reportId', 'ownerId', 'title', 'parties', 'entries', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['reportId', 'ownerId', 'title', 'parties', 'entries', 'createdAt', 'updatedAt'])
+        && data.reportId is string && isValidId(data.reportId) && data.reportId == reportId
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() <= 180
+        && isValidPartiesMap(data.parties)
+        && data.entries is list && data.entries.size() <= 50
+        && (data.entries.size() == 0 || (
+          data.entries[0] is map
+          && data.entries[0].keys().hasOnly([
+            'id', 'presetCategory', 'streamDescription', 'sawicCode', 'hazardRating',
+            'landfillType', 'quantity', 'unit', 'densityKgPerLitre', 'nonRecoveredResidueKg',
+            'treatmentRoute', 'weighbridgeTicketNo', 'transporterRef', 'receivingFacility',
+            'certificateStatus', 'certificateRef', 'fileName', 'fileSize', 'uploadTimestamp'
+          ])
+        ))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection 1: PII-Isolated Private User Profile
+    match /users/{userId}/private/{docId} {
+      allow get: if isValidId(userId) && isValidId(docId) && docId == 'profile' && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isValidId(docId) && docId == 'profile'
+        && isOwner(userId)
+        && isValidUserPrivateProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidId(docId) && docId == 'profile'
+        && isOwner(userId)
+        && isValidUserPrivateProfile(incoming(), userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(userId) && isValidId(docId) && docId == 'profile' && isOwner(userId);
+    }
+
+    // Collection 2: Owner-Scoped Hazardous Waste Reports
+    match /users/{userId}/hazardousReports/{reportId} {
+      allow get: if isValidId(userId) && isValidId(reportId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(userId) && isValidId(reportId)
+        && isOwner(userId)
+        && isValidHazardousReport(incoming(), userId, reportId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isValidId(reportId)
+        && isOwner(userId)
+        && existing().ownerId == request.auth.uid
+        && isValidHazardousReport(incoming(), userId, reportId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'parties', 'entries', 'updatedAt'])
+        && incoming().ownerId == existing().ownerId
+        && incoming().reportId == existing().reportId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(userId) && isValidId(reportId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

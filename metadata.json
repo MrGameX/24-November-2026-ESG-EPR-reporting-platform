@@ -1,0 +1,6 @@
+{
+  "name": "SA Recycling Material Diversion & Sustainability Report Generator",
+  "description": "Zero-login interactive pilot generating client-ready, evidence-backed ESG Material Diversion & Sustainability Impact Reports for South African recyclers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

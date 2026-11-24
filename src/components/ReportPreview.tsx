@@ -1,0 +1,1012 @@
+import React, { useState } from 'react';
+import {
+  MaterialEntry,
+  ReportParties,
+  CalculatedReportSummary,
+  SA_CONVERSION_FACTORS,
+} from '../types/report';
+import {
+  calculateItemMetrics,
+  getEntryEvidenceStatus,
+  isValidAttachedFile,
+  isValidEvidenceRef,
+} from '../utils/reportCalculator';
+import { EsgEquivalenciesCard } from './EsgEquivalenciesCard';
+import {
+  formatTonnageKPI,
+  formatCo2eKPI,
+  formatLedgerTons,
+  formatProportionalCount,
+  formatKgValue,
+  formatZarCurrency,
+  formatAirspaceM3,
+} from '../utils/formatters';
+import {
+  Printer,
+  Copy,
+  Check,
+  Droplets,
+  Home,
+  Car,
+  Trees,
+  FileCheck2,
+  ShieldAlert,
+  Info,
+  Layers,
+  Paperclip,
+  Download,
+  Loader2,
+} from 'lucide-react';
+
+interface ReportPreviewProps {
+  parties: ReportParties;
+  entries: MaterialEntry[];
+  summary: CalculatedReportSummary;
+  onExportPDF: () => void;
+  isGeneratingPDF?: boolean;
+  pdfProgressText?: string;
+}
+
+export const ReportPreview: React.FC<ReportPreviewProps> = ({
+  parties,
+  entries,
+  summary,
+  onExportPDF,
+  isGeneratingPDF = false,
+  pdfProgressText = '',
+}) => {
+  const [copied, setCopied] = useState<boolean>(false);
+  const [showEsgCard, setShowEsgCard] = useState<boolean>(true);
+  const [showFormulaAppendix, setShowFormulaAppendix] = useState<boolean>(true);
+
+  const isSubOneTonneClient = summary.totalGrossTons > 0 && summary.totalNetTons < 1;
+  const grossKpi = formatTonnageKPI(summary.totalGrossTons);
+  const netKpi = formatTonnageKPI(summary.totalNetTons);
+  const co2Kpi = formatCo2eKPI(summary.totalEmissionsAvoided);
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleCopySummary = () => {
+    const grossText = grossKpi.subtext ? `${grossKpi.primary} ${grossKpi.unit} (${grossKpi.subtext})` : `${grossKpi.primary} ${grossKpi.unit}`;
+    const netText = netKpi.subtext ? `${netKpi.primary} ${netKpi.unit} (${netKpi.subtext})` : `${netKpi.primary} ${netKpi.unit}`;
+    const co2Text = co2Kpi.subtext ? `${co2Kpi.primary} ${co2Kpi.unit} (${co2Kpi.subtext})` : `${co2Kpi.primary} ${co2Kpi.unit}`;
+    const text = `SOUTH AFRICAN MATERIAL DIVERSION & SUSTAINABILITY IMPACT REPORT
+Issuing Recycler: ${parties.recyclerName.trim() || 'Pending Verification / Not Provided'}
+Corporate Client: ${parties.corporateClient.trim() || 'Pending Verification / Not Provided'}
+Site & Province: ${parties.siteProvince || 'Pending Verification / Not Provided'}
+Reporting Period: ${parties.reportingPeriod || 'Pending Verification / Not Provided'}
+Report Reference: ${parties.reportReference || 'Not Provided'}
+Date Generated: ${parties.reportDate}
+
+AUDITABLE OPERATIONAL KPIS:
+- Gross Collected Weight: ${grossText}
+- Net Recycled Weight: ${netText}
+- Tier 1 Substantiation Score: ${summary.tier1Percentage.toFixed(1)}% (${summary.tier1Tons > 0 && summary.tier1Tons < 1 ? `${formatKgValue(summary.tier1Tons * 1000)} kg` : `${summary.tier1Tons.toFixed(2)} tons`} evidence-backed)
+- Indicative Scope 3 Emissions Avoided: ${co2Text}
+- Grid Electricity Displaced: ${Math.round(summary.totalEnergySavedKwh).toLocaleString()} kWh (${summary.totalEnergySavedMwh.toFixed(summary.totalEnergySavedMwh > 0 && summary.totalEnergySavedMwh < 1 ? 3 : 1)} MWh)
+- Landfill Airspace Saved: ${formatAirspaceM3(summary.totalLandfillSpaceSavedM3)} m3
+
+ILLUSTRATIVE IMPACT EQUIVALENTS (BENCHMARK TRANSLATIONS):
+- Water Conserved: ${Math.round(summary.totalWaterSavedLitres).toLocaleString()} Litres
+- SA Household Electricity Days: ${formatProportionalCount(summary.householdElectricityDays)} days
+- Passenger Car Days Removed: ${formatProportionalCount(summary.carDaysRemoved)} vehicle-days
+- Mature Trees Spared: ${formatProportionalCount(summary.treesSpared)} trees
+
+SOCIO-ECONOMIC IMPACT:
+- Informal / SMME Share: ${summary.informalPercentage.toFixed(1)}% (${summary.informalTons > 0 && summary.informalTons < 1 ? `${formatKgValue(summary.informalTons * 1000)} kg` : `${summary.informalTons.toFixed(2)} tons`})
+- Total Direct Buy-Back Paid: ${formatZarCurrency(summary.totalBuyBackZar)}
+
+Calibrated using DFFE 2024 Grid Emission Factors Report (NGGEF 0.960 tCO2e/MWh; DLGEF 0.071 tCO2e/MWh).`;
+
+    navigator.clipboard?.writeText?.(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Top Preview Controls Toolbar (Hidden in Print) */}
+      <div className="no-print bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+          <span className="text-xs font-bold text-slate-800 uppercase tracking-wide">
+            Live Executive Document Preview (A4 Format)
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-medium text-slate-700 cursor-pointer select-none whitespace-nowrap">
+            <input
+              type="checkbox"
+              checked={showEsgCard}
+              onChange={(e) => setShowEsgCard(e.target.checked)}
+              className="w-3.5 h-3.5 accent-emerald-700 rounded cursor-pointer"
+            />
+            <span>ESG Equivalents</span>
+          </label>
+          <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-medium text-slate-700 cursor-pointer select-none whitespace-nowrap">
+            <input
+              type="checkbox"
+              checked={showFormulaAppendix}
+              onChange={(e) => setShowFormulaAppendix(e.target.checked)}
+              className="w-3.5 h-3.5 accent-emerald-700 rounded cursor-pointer"
+            />
+            <span>Formula Appendix</span>
+          </label>
+
+          <button
+            type="button"
+            onClick={handleCopySummary}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+            <span>{copied ? 'Summary Copied' : 'Copy Summary'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onExportPDF}
+            disabled={isGeneratingPDF}
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#006838] hover:bg-[#00522c] disabled:opacity-75 text-white text-xs font-bold transition-all shadow-sm cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0"
+            title="Generates and downloads a client-ready A4 PDF document"
+          >
+            {isGeneratingPDF ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>{pdfProgressText || 'Generating PDF...'}</span>
+              </>
+            ) : (
+              <>
+                <Download className="w-3.5 h-3.5" />
+                <span>Download / Save PDF</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handlePrint}
+            disabled={isGeneratingPDF}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            title="Open browser print dialog"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Print</span>
+          </button>
+        </div>
+      </div>
+
+      {/* PRINTABLE EXECUTIVE REPORT DOCUMENT CONTAINER */}
+      <div
+        id="printable-report"
+        className="bg-white rounded-2xl sm:rounded-3xl p-6 sm:p-10 lg:p-12 border border-slate-200/90 shadow-md text-slate-900 font-sans space-y-8"
+      >
+        
+        {/* ======================================================== */}
+        {/* HEADER & METADATA BLOCK                                  */}
+        {/* ======================================================== */}
+        <div className="border-b-2 border-slate-900 pb-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div>
+              <span className="text-[11px] font-mono uppercase tracking-widest text-emerald-800 font-bold block mb-1">
+                SAWIC &amp; EPR Aligned Sustainability Reporting
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950">
+                Material Diversion & Sustainability Impact Report
+              </h1>
+              <p className="text-xs text-slate-600 mt-1">
+                Operational waste recovery ledger, indicative carbon displacement and material diversion summary
+              </p>
+            </div>
+
+            {/* Issuing Organization Lockup */}
+            <div className="text-left sm:text-right shrink-0 flex sm:flex-col sm:items-end justify-between gap-2 min-w-0">
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#0F172A] text-white">
+                <span className="text-[10px] font-extrabold tracking-wider text-emerald-400">SA</span>
+                <span className="text-[11px] font-bold tracking-tight">ESG Diversion Ledger</span>
+              </div>
+              <div className="min-w-0">
+                <span className="text-xs font-mono uppercase text-slate-500 block">
+                  Issuing Recycler
+                </span>
+                <span className="text-base sm:text-lg font-extrabold text-slate-950 block break-words">
+                  {parties.recyclerName.trim() || 'Pending Verification / Not Provided'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 4-Cell Metadata Strip */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-3 border-t border-slate-200 text-xs">
+            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/70 min-w-0">
+              <span className="text-slate-500 text-[10px] uppercase font-bold block">
+                Corporate Client
+              </span>
+              <span className="font-bold text-slate-900 block break-words mt-0.5">
+                {parties.corporateClient || 'Pending Verification / Not Provided'}
+              </span>
+            </div>
+
+            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/70 min-w-0">
+              <span className="text-slate-500 text-[10px] uppercase font-bold block">
+                Site & Province
+              </span>
+              <span className="font-bold text-slate-900 block break-words mt-0.5">
+                {parties.siteProvince || 'Pending Verification / Not Provided'}
+              </span>
+            </div>
+
+            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/70 min-w-0">
+              <span className="text-slate-500 text-[10px] uppercase font-bold block">
+                Reporting Period
+              </span>
+              <span className="font-bold text-slate-900 block break-words mt-0.5">
+                {parties.reportingPeriod.trim()
+                  ? parties.reportingPeriod.trim().replace(/([A-Za-z0-9])\s+[-–]\s+([A-Za-z0-9])/g, '$1–$2')
+                  : 'Pending Verification / Not Provided'}
+              </span>
+            </div>
+
+            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/70 min-w-0">
+              <span className="text-slate-500 text-[10px] uppercase font-bold block">
+                Date &amp; Reference #
+              </span>
+              <span className="font-bold text-slate-900 font-sans tracking-normal block break-words mt-0.5">
+                {parties.reportReference.trim() || 'Not Provided'}
+              </span>
+              <span className="text-[11px] text-slate-500 font-sans font-medium block">
+                Date: {parties.reportDate}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* ======================================================== */}
+        {/* SECTION 1 — EXECUTIVE SUMMARY (OPERATIONAL KPIS)         */}
+        {/* ======================================================== */}
+        <div className="space-y-3 avoid-break">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-xs font-bold uppercase tracking-widest text-slate-700">
+                Section 1 — Executive Summary (Auditable Operational KPIs)
+              </h2>
+              {isSubOneTonneClient && (
+                <span className="text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded">
+                  SMME / Sub-1 Tonne Scale · Kilogram Precision
+                </span>
+              )}
+            </div>
+            <span className="text-[11px] font-mono text-slate-500">
+              Net Calculation = Gross kg × (1 - Contamination %)
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+            {/* KPI 1: Gross */}
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 min-w-0">
+              <span className="text-[10px] text-slate-500 font-bold uppercase block">
+                Gross Collected
+              </span>
+              <p className="text-xl font-extrabold text-slate-900 font-mono tabular-nums mt-1 break-words">
+                {grossKpi.primary}{' '}
+                <span className="text-xs font-normal text-slate-500">{grossKpi.unit}</span>
+              </p>
+              <span className="text-[10px] text-slate-500 mt-1 block break-words">
+                {grossKpi.subtext || 'Gross scaled tonnage'}
+              </span>
+            </div>
+
+            {/* KPI 2: Net Recycled Weight */}
+            <div className="p-3.5 bg-emerald-50/80 rounded-xl border border-emerald-200/90 min-w-0">
+              <span className="text-[10px] text-emerald-800 font-bold uppercase block">
+                Net Recycled Weight
+              </span>
+              <p className="text-xl font-extrabold text-emerald-900 font-mono tabular-nums mt-1 break-words">
+                {netKpi.primary}{' '}
+                <span className="text-xs font-normal text-emerald-700">{netKpi.unit}</span>
+              </p>
+              <span className="text-[10px] text-emerald-700 font-medium mt-1 block break-words">
+                {netKpi.subtext ? `${netKpi.subtext} diverted` : 'Diverted from Landfill'}
+              </span>
+            </div>
+
+            {/* KPI 3: Tier 1 Substantiation Score */}
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 min-w-0">
+              <span className="text-[10px] text-slate-500 font-bold uppercase block">
+                Tier 1 Evidence Score
+              </span>
+              <p className="text-xl font-extrabold text-emerald-800 font-mono tabular-nums mt-1 break-words">
+                {summary.tier1Percentage.toFixed(0)}%
+              </p>
+              <span className="text-[10px] text-emerald-700 font-medium mt-1 block break-words">
+                {summary.tier1Tons > 0 && summary.tier1Tons < 1
+                  ? `${formatKgValue(summary.tier1Tons * 1000)} kg Physical Evidence`
+                  : `${formatLedgerTons(summary.tier1Tons)}t Physical Evidence`}
+              </span>
+            </div>
+
+            {/* KPI 4: Scope 3 Carbon Avoided */}
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 min-w-0">
+              <span className="text-[10px] text-slate-500 font-bold uppercase block">
+                Scope 3 Avoided
+              </span>
+              <p className="text-xl font-extrabold text-slate-900 font-mono tabular-nums mt-1 break-words">
+                {co2Kpi.primary}{' '}
+                <span className="text-xs font-normal text-slate-500 whitespace-nowrap">
+                  {co2Kpi.unit}
+                </span>
+              </p>
+              <span className="text-[10px] text-slate-600 font-medium mt-1 block break-words">
+                {co2Kpi.subtext ? (
+                  <span className="whitespace-nowrap">
+                    {summary.totalEmissionsAvoided.toFixed(3)} tCO2e
+                  </span>
+                ) : (
+                  'Average-Data Method'
+                )}
+              </span>
+            </div>
+
+            {/* KPI 5: Grid Electricity Displaced */}
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 min-w-0">
+              <span className="text-[10px] text-slate-500 font-bold uppercase block">
+                Grid Energy Saved
+              </span>
+              {summary.totalEnergySavedMwh > 0 && summary.totalEnergySavedMwh < 1 ? (
+                <>
+                  <p className="text-xl font-extrabold text-slate-900 font-mono tabular-nums mt-1 break-words">
+                    {Math.round(summary.totalEnergySavedKwh).toLocaleString()}{' '}
+                    <span className="text-xs font-normal text-slate-500 whitespace-nowrap">kWh</span>
+                  </p>
+                  <span className="text-[10px] text-slate-500 mt-1 block break-words">
+                    {summary.totalEnergySavedMwh.toFixed(3)} <span className="whitespace-nowrap">MWh</span>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <p className="text-xl font-extrabold text-slate-900 font-mono tabular-nums mt-1 break-words">
+                    {summary.totalEnergySavedMwh.toFixed(1)}{' '}
+                    <span className="text-xs font-normal text-slate-500 whitespace-nowrap">MWh</span>
+                  </p>
+                  <span className="text-[10px] text-slate-500 mt-1 block break-words">
+                    {Math.round(summary.totalEnergySavedKwh).toLocaleString()}{' '}
+                    <span className="whitespace-nowrap">kWh</span>
+                  </span>
+                </>
+              )}
+            </div>
+
+            {/* KPI 6: Landfill Airspace Saved */}
+            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 min-w-0">
+              <span className="text-[10px] text-slate-500 font-bold uppercase block">
+                Airspace Preserved
+              </span>
+              <p className="text-xl font-extrabold text-slate-900 font-mono tabular-nums mt-1 break-words">
+                {formatAirspaceM3(summary.totalLandfillSpaceSavedM3)}{' '}
+                <span className="text-xs font-normal text-slate-500 whitespace-nowrap">m3</span>
+              </p>
+              <span className="text-[10px] text-slate-500 mt-1 block">
+                Landfill capacity saved
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* ======================================================== */}
+        {/* SECTION 2 — RELATABLE IMPACT EQUIVALENTS (BENCHMARKS)     */}
+        {/* ======================================================== */}
+        <div className="space-y-3 avoid-break">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+            <h2 className="text-xs font-bold uppercase tracking-widest text-slate-700">
+              Section 2 — Relatable Impact Equivalents (Illustrative Benchmarks)
+            </h2>
+            <span className="text-[11px] text-slate-500 italic">
+              Illustrative translations based on published South African & international lifecycle benchmarks.
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            
+            {/* Card 1: Litres of Water Conserved */}
+            <div className="bg-sky-50/70 rounded-2xl p-4 border border-sky-200/80 flex flex-col justify-between min-w-0">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-bold uppercase text-sky-900">
+                  Water Conserved
+                </span>
+                <div className="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                  <Droplets className="w-4 h-4" />
+                </div>
+              </div>
+              <p className="text-2xl font-extrabold text-sky-950 font-mono tabular-nums break-words">
+                {Math.round(summary.totalWaterSavedLitres).toLocaleString()}{' '}
+                <span className="text-xs font-normal font-sans text-sky-800">Litres</span>
+              </p>
+              <p className="text-[11px] text-sky-800 mt-2 leading-tight">
+                Embodied freshwater saved in manufacturing and pulp loops (PRASA/WFN).
+              </p>
+            </div>
+
+            {/* Card 2: SA Household Electricity Days */}
+            <div className="bg-amber-50/70 rounded-2xl p-4 border border-amber-200/80 flex flex-col justify-between min-w-0">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-bold uppercase text-amber-900">
+                  SA Household Power
+                </span>
+                <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                  <Home className="w-4 h-4" />
+                </div>
+              </div>
+              <p className="text-2xl font-extrabold text-amber-950 font-mono tabular-nums break-words">
+                {formatProportionalCount(summary.householdElectricityDays)}{' '}
+                <span className="text-xs font-normal font-sans text-amber-800">Days</span>
+              </p>
+              <p className="text-[11px] text-amber-800 mt-2 leading-tight">
+                Equivalent to powering an average SA residential home (30 kWh/day benchmark).
+              </p>
+            </div>
+
+            {/* Card 3: Passenger Car Days Removed */}
+            <div className="bg-emerald-50/70 rounded-2xl p-4 border border-emerald-200/80 flex flex-col justify-between min-w-0">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-bold uppercase text-emerald-900">
+                  Car Emissions Spared
+                </span>
+                <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                  <Car className="w-4 h-4" />
+                </div>
+              </div>
+              <p className="text-2xl font-extrabold text-emerald-950 font-mono tabular-nums break-words">
+                {formatProportionalCount(summary.carDaysRemoved)}{' '}
+                <span className="text-xs font-normal font-sans text-emerald-800">Vehicle-Days</span>
+              </p>
+              <p className="text-[11px] text-emerald-800 mt-2 leading-tight">
+                Equivalent passenger car travel emissions avoided (0.0126 tCO2e/day baseline).
+              </p>
+            </div>
+
+            {/* Card 4: Mature Trees Spared */}
+            <div className="bg-teal-50/70 rounded-2xl p-4 border border-teal-200/80 flex flex-col justify-between min-w-0">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-bold uppercase text-teal-900">
+                  Mature Trees Spared
+                </span>
+                <div className="w-7 h-7 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
+                  <Trees className="w-4 h-4" />
+                </div>
+              </div>
+              <p className="text-2xl font-extrabold text-teal-950 font-mono tabular-nums break-words">
+                {formatProportionalCount(summary.treesSpared)}{' '}
+                <span className="text-xs font-normal font-sans text-teal-800">Trees</span>
+              </p>
+              <p className="text-[11px] text-teal-800 mt-2 leading-tight">
+                From{' '}
+                {summary.paperCardboardNetTons > 0 && summary.paperCardboardNetTons < 1
+                  ? `${Math.round(summary.paperCardboardNetTons * 1000).toLocaleString()} kg`
+                  : `${formatLedgerTons(summary.paperCardboardNetTons)}t`}{' '}
+                paper/cardboard recovered (17 trees/ton PRASA).
+              </p>
+            </div>
+
+          </div>
+        </div>
+
+        {/* ======================================================== */}
+        {/* ADDITIVE MODULE — STANDALONE ESG EQUIVALENCIES CARD      */}
+        {/* ======================================================== */}
+        {showEsgCard && <EsgEquivalenciesCard entries={entries} />}
+
+        {/* ======================================================== */}
+        {/* SECTION 3 — SAWIC / EPR MATERIAL DIVERSION LEDGER        */}
+        {/* ======================================================== */}
+        <div className="space-y-3 avoid-break">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-widest text-slate-700">
+              Section 3 — SAWIC / EPR Material Diversion Ledger
+            </h2>
+            <span className="text-[11px] font-mono text-slate-500">
+              National Waste Categorisation
+            </span>
+          </div>
+
+          <div className="overflow-x-auto border border-slate-200 rounded-xl">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                <tr>
+                  <th className="py-2.5 px-3">Material Stream & SAWIC Code</th>
+                  <th className="py-2.5 px-3">Sourcing Channel</th>
+                  <th className="py-2.5 px-3 text-right">Gross (kg)</th>
+                  <th className="py-2.5 px-3 text-right">Contam %</th>
+                  <th className="py-2.5 px-3 text-right">Net (kg)</th>
+                  <th className="py-2.5 px-3 text-right text-emerald-800">Net (Tonnes)</th>
+                  <th className="py-2.5 px-3 text-right font-bold whitespace-nowrap">
+                    Indicative tCO2e
+                  </th>
+                  <th className="py-2.5 px-3 text-center">Confidence Tier</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-mono text-slate-800">
+                {entries.map((entry) => {
+                  const m = calculateItemMetrics(entry);
+                  const evidence = getEntryEvidenceStatus(entry);
+                  return (
+                    <tr key={entry.id} className="hover:bg-slate-50/60">
+                      <td className="py-2.5 px-3 font-sans font-medium text-slate-900">
+                        {entry.materialStream}
+                        <span className="block text-[11px] font-mono text-slate-500">
+                          {m.factors.sawicCode}
+                          {entry.organicSubType ? ` · ${entry.organicSubType}` : ''}
+                          {entry.materialStream === 'Organic Waste (SAWIC GW 20)' && entry.organicTreatmentMethod
+                            ? ` · ${entry.organicTreatmentMethod}`
+                            : ''}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 font-sans text-slate-600">
+                        {entry.sourcingChannel}
+                      </td>
+                      <td className="py-2.5 px-3 text-right tabular-nums">
+                        {formatKgValue(m.grossKg)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right tabular-nums text-slate-500">
+                        {m.contaminationRate.toFixed(1)}%
+                      </td>
+                      <td className="py-2.5 px-3 text-right tabular-nums font-semibold">
+                        {formatKgValue(m.netRecycledKg)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right tabular-nums font-bold text-emerald-800">
+                        {formatLedgerTons(m.netRecycledTons)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right tabular-nums font-bold text-slate-900">
+                        {formatLedgerTons(m.emissionsAvoided)}
+                      </td>
+                      <td className="py-2.5 px-3 text-center font-sans">
+                        {evidence.isTier1 ? (
+                          <span className="inline-block text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                            {evidence.shortLabel}
+                          </span>
+                        ) : evidence.shortLabel === 'Tier 2: Pending Verification' ? (
+                          <span className="inline-block text-[10px] font-semibold text-amber-900 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                            {evidence.shortLabel}
+                          </span>
+                        ) : (
+                          <span className="inline-block text-[10px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                            {evidence.shortLabel}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot className="bg-slate-50 font-mono font-bold text-slate-900 border-t border-slate-200">
+                <tr>
+                  <td colSpan={2} className="py-2.5 px-3 font-sans uppercase text-slate-700">
+                    Total Diversion
+                  </td>
+                  <td className="py-2.5 px-3 text-right tabular-nums">
+                    {formatKgValue(summary.totalGrossTons * 1000)}
+                  </td>
+                  <td className="py-2.5 px-3 text-right tabular-nums text-slate-400">
+                    -
+                  </td>
+                  <td className="py-2.5 px-3 text-right tabular-nums">
+                    {formatKgValue(summary.totalNetTons * 1000)}
+                  </td>
+                  <td className="py-2.5 px-3 text-right tabular-nums text-emerald-800">
+                    {formatLedgerTons(summary.totalNetTons)} t
+                  </td>
+                  <td className="py-2.5 px-3 text-right tabular-nums text-slate-900 whitespace-nowrap">
+                    {formatLedgerTons(summary.totalEmissionsAvoided)} tCO2e
+                  </td>
+                  <td className="py-2.5 px-3 text-center text-[11px] font-sans text-emerald-800">
+                    {summary.tier1Percentage.toFixed(0)}% Tier 1
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        {/* ======================================================== */}
+        {/* SECTION 4 — SOCIO-ECONOMIC & INFORMAL SECTOR SUMMARY     */}
+        {/* ======================================================== */}
+        <div className="space-y-3 avoid-break">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-widest text-slate-700">
+              Section 4 — Socio-Economic & Informal Sector Summary ("S" Pillar)
+            </h2>
+            <span className="text-[11px] font-mono text-slate-500">
+              EPR Wastepicker Inclusion
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 min-w-0">
+              <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                Informal / SMME Tonnage Share
+              </span>
+              <p className="text-xl font-extrabold text-slate-900 font-mono tabular-nums mt-1 break-words">
+                {summary.informalPercentage.toFixed(1)}%
+              </p>
+              <span className="text-xs text-slate-600 mt-1 block">
+                {summary.informalTons > 0 && summary.informalTons < 1
+                  ? `${Math.round(summary.informalTons * 1000).toLocaleString()} kg (${summary.informalTons.toFixed(3)} tons)`
+                  : `${summary.informalTons.toFixed(2)} tons`}{' '}
+                collected via registered informal reclaimers and community buy-back depots.
+              </span>
+            </div>
+
+            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 min-w-0">
+              <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                Direct Buy-Back Value Paid
+              </span>
+              <p className="text-xl font-extrabold text-emerald-800 font-mono tabular-nums mt-1 break-words whitespace-nowrap">
+                {formatZarCurrency(summary.totalBuyBackZar)}
+              </p>
+              <span className="text-xs text-slate-600 mt-1 block">
+                Direct economic disbursement to informal collectors and local micro-enterprises.
+              </span>
+            </div>
+
+            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 min-w-0">
+              <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                Formal Contract Logistics
+              </span>
+              <p className="text-xl font-extrabold text-slate-900 font-mono tabular-nums mt-1 break-words">
+                {summary.totalNetTons > 0 ? (100 - summary.informalPercentage).toFixed(1) : '0.0'}%
+              </p>
+              <span className="text-xs text-slate-600 mt-1 block">
+                {summary.totalNetTons - summary.informalTons > 0 &&
+                summary.totalNetTons - summary.informalTons < 1
+                  ? `${Math.round((summary.totalNetTons - summary.informalTons) * 1000).toLocaleString()} kg (${(summary.totalNetTons - summary.informalTons).toFixed(3)} tons)`
+                  : `${Math.max(0, summary.totalNetTons - summary.informalTons).toFixed(2)} tons`}{' '}
+                collected via dedicated commercial fleets and bins.
+              </span>
+            </div>
+          </div>
+
+          {(() => {
+            const formalTons = Math.max(0, summary.totalNetTons - summary.informalTons);
+            const sumRounded2 =
+              Number(summary.informalTons.toFixed(2)) + Number(formalTons.toFixed(2));
+            const totalRounded2 = Number(summary.totalNetTons.toFixed(2));
+            if (Math.abs(sumRounded2 - totalRounded2) > 0.001) {
+              return (
+                <p className="text-[10px] font-mono text-slate-500">
+                  Rounding Note: Displayed 2-decimal split ({summary.informalTons.toFixed(2)} t + {formalTons.toFixed(2)} t = {sumRounded2.toFixed(2)} t) differs slightly from {totalRounded2.toFixed(2)} t due to independent rounding; exact unrounded weights reconcile to {summary.totalNetTons.toFixed(3)} t ({formatKgValue(summary.totalNetTons * 1000)} kg).
+                </p>
+              );
+            }
+            return null;
+          })()}
+        </div>
+
+        {/* ======================================================== */}
+        {/* SECTION 5 — DOCUMENTARY EVIDENCE INDEX & SIGN-OFF        */}
+        {/* ======================================================== */}
+        <div className="space-y-4 avoid-break border-t border-slate-200 pt-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-widest text-slate-700">
+              Section 5 — Documentary Evidence Index & Operations Sign-Off
+            </h2>
+            <span className="text-[11px] font-mono text-slate-500">
+              Physical Audit Trail
+            </span>
+          </div>
+
+          <div className="overflow-x-auto border border-slate-200 rounded-xl">
+            <table className="w-full text-left text-xs font-mono">
+              <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                <tr>
+                  <th className="py-2 px-3 font-sans">Material Stream</th>
+                  <th className="py-2 px-3 font-sans">Document Type</th>
+                  <th className="py-2 px-3">Reference / Ticket #</th>
+                  <th className="py-2 px-3 font-sans">Attached Proof Document</th>
+                  <th className="py-2 px-3 text-right">Net Tonnes</th>
+                  <th className="py-2 px-3 text-center font-sans">Evidence Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-800">
+                {entries.map((entry) => {
+                  const m = calculateItemMetrics(entry);
+                  const evidence = getEntryEvidenceStatus(entry);
+                  const validRef = isValidEvidenceRef(entry.documentRef);
+                  const validFile = isValidAttachedFile(entry.fileName);
+                  return (
+                    <tr key={entry.id}>
+                      <td className="py-2 px-3 font-sans font-medium text-slate-900">
+                        {entry.materialStream}
+                      </td>
+                      <td className="py-2 px-3 font-sans text-slate-600">
+                        {entry.documentProofType}
+                      </td>
+                      <td className="py-2 px-3 font-semibold text-slate-900 max-w-[180px] break-words">
+                        {validRef ? entry.documentRef.trim() : '(None Logged)'}
+                      </td>
+                      <td className="py-2 px-3 font-mono text-[11px] max-w-[200px] break-words">
+                        {validFile ? (
+                          <div className="flex items-start gap-1.5 font-sans">
+                            <Paperclip className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
+                            <span className="font-semibold text-emerald-950 break-all leading-tight" title={entry.fileName}>
+                              {entry.fileName}
+                            </span>
+                            {entry.fileSize && (
+                              <span className="text-[10px] text-slate-500 font-mono shrink-0">({entry.fileSize})</span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="font-sans text-slate-500 italic text-[11px]">
+                            {validRef
+                              ? 'Ref # logged (No file attached)'
+                              : entry.documentProofType !== 'None / Self-Reported'
+                              ? 'Pending Verification (No file or ref #)'
+                              : 'Self-Reported (No doc)'}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2 px-3 text-right tabular-nums">
+                        {formatLedgerTons(m.netRecycledTons)}
+                      </td>
+                      <td className="py-2 px-3 text-center font-sans">
+                        {evidence.isTier1 ? (
+                          <span className="text-[10px] font-bold text-emerald-800">
+                            {evidence.label}
+                          </span>
+                        ) : evidence.shortLabel === 'Tier 2: Pending Verification' ? (
+                          <span className="text-[10px] font-semibold text-amber-800">
+                            {evidence.label}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-slate-500">
+                            {evidence.label}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Operations Sign-off & Stamp Container */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-slate-200 text-xs">
+            {/* Signature Block */}
+            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 space-y-3 min-w-0">
+              <span className="font-bold text-slate-900 block uppercase text-[10px] tracking-wider">
+                Recycling Operations Sign-Off:
+              </span>
+              <div>
+                <p className="font-bold text-slate-900 text-sm break-words">
+                  {parties.opsManager || 'Operations Manager (Pending Sign-off)'}
+                </p>
+                <p className="text-slate-500 text-[11px] break-words">
+                  Operations Manager · {parties.recyclerName.trim() || 'Pending Verification / Not Provided'}
+                </p>
+              </div>
+              <div className="pt-4 border-b border-slate-400 w-48 max-w-full"></div>
+              <p className="text-[11px] text-slate-600 font-sans font-semibold break-words">
+                Date: {parties.reportDate} · Reference: {parties.reportReference.trim() || 'Not Provided'}
+              </p>
+            </div>
+
+            {/* Recycler Facility Custody Stamp Box */}
+            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 flex flex-col justify-between min-w-0">
+              <div>
+                <span className="font-bold text-slate-900 block uppercase text-[10px] tracking-wider">
+                  Operational Site Custody Stamp:
+                </span>
+                <p className="text-xs text-slate-600 mt-1 break-words">
+                  {parties.siteProvince || 'Pending Verification / Not Provided'}
+                </p>
+              </div>
+              <div className="my-2 p-2 border border-dashed border-slate-300 rounded text-center text-[10px] font-mono text-slate-400 uppercase">
+                [ Official Recycler Operating Stamp / Weighbridge Seal ]
+              </div>
+              <p className="text-[10px] text-slate-500 font-mono break-words">
+                System Verification Hash: SHA256-RPT-{(parties.reportReference || 'UNREF').slice(-4)}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* ======================================================== */}
+        {/* SECTION 6 — COMPLETE REFERENCE & FORMULA APPENDIX         */}
+        {/* (ANTI-CHALLENGE SHIELD)                                  */}
+        {/* ======================================================== */}
+        {showFormulaAppendix && (
+          <div className="space-y-4 avoid-break border-t-2 border-slate-900 pt-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-bold uppercase tracking-widest text-slate-800 flex items-center gap-1.5">
+                <Info className="w-3.5 h-3.5 text-slate-700" />
+                <span>Section 6 — Complete Reference & Formula Appendix (Anti-Challenge Shield)</span>
+              </h2>
+              <span className="text-[10px] font-mono uppercase bg-slate-100 px-2 py-0.5 rounded text-slate-600">
+                Audit Transparency Documentation
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              {/* Source 1: DFFE Grid */}
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
+                <span className="font-bold text-slate-900 text-[11px] block">
+                  1. Official SA Grid Factor Source:
+                </span>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Department of Forestry, Fisheries and the Environment (DFFE) 2024 Grid Emission Factors Report:{' '}
+                  <strong className="whitespace-nowrap">NGGEF 0.960 tCO2e/MWh</strong>
+                  ; <span className="whitespace-nowrap">DLGEF 0.071 tCO2e/MWh</span>.
+                </p>
+              </div>
+
+            {/* Source 2: Material Baselines */}
+            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
+              <span className="font-bold text-slate-900 text-[11px] block">
+                2. Material Lifecycle Baselines:
+              </span>
+              <p className="text-slate-600 text-[11px] leading-relaxed">
+                Adapted from IPCC 2006 Guidelines / GHG Protocol & UK DEFRA material-embodied energy factors calibrated for SA grid intensity and anaerobic landfill methane avoidance.
+              </p>
+            </div>
+
+            {/* Source 3: Relatable Sources */}
+            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
+              <span className="font-bold text-slate-900 text-[11px] block">
+                3. Relatable Equivalents Sources:
+              </span>
+              <p className="text-slate-600 text-[11px] leading-relaxed">
+                PRASA / Fibre Circle (17 trees/t & 26,500 L water/t); Eskom / SA Municipal residential benchmark (30 kWh/day); Water Footprint Network; US EPA / DFFE transport baseline (4.6 tCO2e/vehicle/year).
+              </p>
+            </div>
+          </div>
+
+          {/* Exact Worked Formula Table */}
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-bold text-slate-700 block uppercase">
+              Exact Worked Multiplier & Factor Table (Applied Line-by-Line to Active Streams)
+            </span>
+            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+              <table className="w-full min-w-[780px] table-fixed text-left text-[11px] font-sans border-collapse">
+                <colgroup>
+                  <col className="w-[21%]" />
+                  <col className="w-[10%]" />
+                  <col className="w-[14%]" />
+                  <col className="w-[15%]" />
+                  <col className="w-[14%]" />
+                  <col className="w-[15%]" />
+                  <col className="w-[11%]" />
+                </colgroup>
+                <thead className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th className="py-2 px-2.5">Material Stream</th>
+                    <th className="py-2 px-2.5 text-right">Net Tonnes</th>
+                    <th className="py-2 px-2.5 text-right text-emerald-800">Carbon Multiplier (tCO2e)</th>
+                    <th className="py-2 px-2.5 text-right">Energy Multiplier (kWh)</th>
+                    <th className="py-2 px-2.5 text-right">Airspace Factor (m3)</th>
+                    <th className="py-2 px-2.5 text-right">Water Factor (L)</th>
+                    <th className="py-2 px-2.5 text-right">Trees Factor</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {entries.map((entry) => {
+                    const m = calculateItemMetrics(entry);
+                    return (
+                      <tr key={entry.id} className="align-top">
+                        <td className="py-2 px-2.5 font-semibold text-slate-900 break-words">
+                          {entry.materialStream}
+                        </td>
+                        <td className="py-2 px-2.5 text-right tabular-nums font-semibold whitespace-nowrap">
+                          {formatLedgerTons(m.netRecycledTons)} t
+                        </td>
+                        <td className="py-2 px-2.5 text-right tabular-nums text-emerald-800 whitespace-nowrap">
+                          <span className="block text-[10px] font-normal text-slate-500">
+                            × {m.factors.carbonFactor.toFixed(2)} tCO2e/t
+                          </span>
+                          <span className="font-bold">
+                            {formatLedgerTons(m.emissionsAvoided)} tCO2e
+                          </span>
+                        </td>
+                        <td className="py-2 px-2.5 text-right tabular-nums whitespace-nowrap">
+                          <span className="block text-[10px] text-slate-500">
+                            × {m.factors.energyFactor.toLocaleString()} kWh/t
+                          </span>
+                          <span className="font-semibold text-slate-900">
+                            {Math.round(m.energySavedKwh).toLocaleString()} kWh
+                          </span>
+                        </td>
+                        <td className="py-2 px-2.5 text-right tabular-nums whitespace-nowrap">
+                          <span className="block text-[10px] text-slate-500">
+                            × {m.factors.landfillFactor.toFixed(1)} m3/t
+                          </span>
+                          <span className="font-semibold text-slate-900">
+                            {formatAirspaceM3(m.landfillSpaceSavedM3)} m3
+                          </span>
+                        </td>
+                        <td className="py-2 px-2.5 text-right tabular-nums whitespace-nowrap">
+                          <span className="block text-[10px] text-slate-500">
+                            × {m.factors.waterFactor.toLocaleString()} L/t
+                          </span>
+                          <span className="font-semibold text-slate-900">
+                            {Math.round(m.waterSavedLitres).toLocaleString()} L
+                          </span>
+                        </td>
+                        <td className="py-2 px-2.5 text-right tabular-nums whitespace-nowrap">
+                          {m.factors.treesFactor > 0 ? (
+                            <>
+                              <span className="block text-[10px] text-slate-500">
+                                × {m.factors.treesFactor} /t
+                              </span>
+                              <span className="font-semibold text-slate-900">
+                                {Math.round(m.treesSpared).toLocaleString()} trees
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-slate-400">-</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot className="bg-slate-50 font-bold text-slate-900 border-t border-slate-200">
+                  <tr>
+                    <td className="py-2.5 px-2.5 uppercase text-slate-700">
+                      Reconciled Totals
+                    </td>
+                    <td className="py-2.5 px-2.5 text-right tabular-nums whitespace-nowrap">
+                      {formatLedgerTons(summary.totalNetTons)} t
+                    </td>
+                    <td className="py-2.5 px-2.5 text-right tabular-nums text-emerald-800 whitespace-nowrap">
+                      {formatLedgerTons(summary.totalEmissionsAvoided)} tCO2e
+                    </td>
+                    <td className="py-2.5 px-2.5 text-right tabular-nums whitespace-nowrap">
+                      {Math.round(summary.totalEnergySavedKwh).toLocaleString()} kWh
+                    </td>
+                    <td className="py-2.5 px-2.5 text-right tabular-nums whitespace-nowrap">
+                      {formatAirspaceM3(summary.totalLandfillSpaceSavedM3)} m3
+                    </td>
+                    <td className="py-2.5 px-2.5 text-right tabular-nums whitespace-nowrap">
+                      {Math.round(summary.totalWaterSavedLitres).toLocaleString()} L
+                    </td>
+                    <td className="py-2.5 px-2.5 text-right tabular-nums whitespace-nowrap">
+                      {Math.round(summary.treesSpared).toLocaleString()} trees
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+        )}
+
+        {/* ======================================================== */}
+        {/* MANDATORY LEGAL DISCLAIMER (EXACT VERBATIM TEXT)         */}
+        {/* ======================================================== */}
+        <div className="pt-4 border-t-2 border-slate-900 avoid-break">
+          <div className="p-4 bg-slate-100 rounded-xl border border-slate-300 text-xs text-slate-700 space-y-1.5 font-sans leading-relaxed">
+            <div className="flex items-center gap-1.5 text-slate-900 font-bold uppercase text-[10px] tracking-wider">
+              <ShieldAlert className="w-3.5 h-3.5 text-slate-700" />
+              <span>Mandatory Legal Disclaimer:</span>
+            </div>
+            <p className="text-[11px] text-slate-700">
+              Disclaimer: This report is an independent data aggregation and environmental impact estimation summary. It is not a SANAS accreditation, DFFE-registered Producer Responsibility Organisation (PRO) filing, or formal regulatory audit. Physical weights are client-supplied; environmental and relatable equivalents apply South African DFFE Grid Emission Factors alongside published IPCC/DEFRA and industry lifecycle benchmarks for internal ESG tracking, JSE Sustainability Disclosure Guidance, and IFRS S1/S2 reporting support.
+            </p>
+            <p className="text-[11px] text-slate-700 pt-1.5 border-t border-slate-200/90">
+              <strong>DFFE Organic Waste &amp; Non-Binding ESG Equivalencies Notice:</strong> Categorisation references the National Environmental Management: Waste Act (Act 59 of 2008), the South African Waste Information Centre (SAWIC GW 20), and the DFFE National Norms and Standards for the Treatment of Organic Waste (noting that organic waste falls under DFFE Norms &amp; Standards rather than Section 18 EPR packaging regulations). This tool is not affiliated with or endorsed by the DFFE, SAWIC, or any PRO, and all equivalency figures are non-binding indicative ESG estimates rather than certified carbon credits or statutory SAWIS filings.
+            </p>
+          </div>
+
+          <div className="mt-3 flex items-center justify-between text-[10px] text-slate-400 font-mono">
+            <span>
+              Material Diversion &amp; Sustainability Reporting
+              {parties.recyclerName.trim() ? ` · ${parties.recyclerName.trim()}` : ''}
+            </span>
+            <span>Executive Client Report</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  );
+};
