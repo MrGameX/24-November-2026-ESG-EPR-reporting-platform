@@ -41,6 +41,7 @@ interface InputPanelProps {
   entries: MaterialEntry[];
   onPartiesChange: (updated: Partial<ReportParties>) => void;
   onEntriesChange: (updated: MaterialEntry[]) => void;
+  scannerSlot?: React.ReactNode;
 }
 
 const MATERIAL_OPTIONS: MaterialCategory[] = [
@@ -110,6 +111,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({
   entries,
   onPartiesChange,
   onEntriesChange,
+  scannerSlot,
 }) => {
   const [showBulkImport, setShowBulkImport] = useState<boolean>(false);
   const [bulkCsvText, setBulkCsvText] = useState<string>('');
@@ -359,6 +361,9 @@ export const InputPanel: React.FC<InputPanelProps> = ({
           Complete Step 1 and Step 2 below (or choose <strong>Load Demo</strong> in the top bar) to generate your live report. For hazardous or controlled streams, switch to the <strong>Hazardous Waste Portal</strong> tab above.
         </p>
       </div>
+
+      {/* Smart Document Scanner Slot */}
+      {scannerSlot}
 
       {/* Step 1: Parties & Reporting Period */}
       <section className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm space-y-5">
@@ -908,6 +913,21 @@ export const InputPanel: React.FC<InputPanelProps> = ({
                   </div>
                 )}
 
+                {/* SA Compliance Guidance for Textiles & Cotton / E-Waste */}
+                {entry.materialStream === 'Textiles & Cotton' && (
+                  <div className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-[11px] text-amber-950 leading-relaxed">
+                    <strong>SA Textiles &amp; Cotton Scope (SAWIS GW 10 / GW 99):</strong>{' '}
+                    Applies strictly to <strong>clean, dry</strong> fabric/cotton off-cuts or garments sent to a verified off-taker (e.g. rag/insulation downcycling or reuse — no active SA Section 18 EPR PRO yet). Attach a weighbridge slip/SDC from the off-taker; <strong>oil- or solvent-soaked rags must be logged in the Hazardous Waste Portal (HW 03)</strong>.
+                  </div>
+                )}
+
+                {entry.materialStream === 'E-Waste (WEEE)' && (
+                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
+                    <strong>SA WEEE Scope (SAWIS GW 18 · eWASA / ERA SA):</strong>{' '}
+                    Logs <strong>decontaminated non-hazardous WEEE</strong> only. Intact electronics containing batteries, mercury lamps, CRTs, or hazardous components must be logged in the <strong>Hazardous Waste Portal (HW 04 / HW 18)</strong>.
+                  </div>
+                )}
+
                 {/* Sourcing & Evidence Sub-row */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs pt-1 border-t border-slate-100">
                   <div>
@@ -1110,10 +1130,10 @@ export const InputPanel: React.FC<InputPanelProps> = ({
       <section className="bg-slate-100/70 rounded-2xl p-5 border border-slate-200 text-xs text-slate-600 space-y-2">
         <div className="flex items-center gap-2 font-bold text-slate-800">
           <Scale className="w-4 h-4 text-emerald-700" />
-          <span>Calibrated South African Conversion Factors (In Effect)</span>
+          <span>Calibrated South African Conversion Factors (In Effect · Metric Tonnes)</span>
         </div>
         <p className="leading-relaxed">
-          The calculation engine applies South African National Greenhouse Gas Emission Factors (DFFE Grid Factor: 0.960 tCO2e/MWh; DLGEF: 0.071 tCO2e/MWh) blended with IPCC Material Recovery baselines. All calculations reflect net recovery after deducting moisture and rejection fractions.
+          Physical mass totals come directly from your verified weighbridge tickets, manifests, and SDCs in <strong>1,000 kg metric tonnes</strong>. Indicative GHG, energy, water, and tree equivalents apply <strong>DFFE SA Grid Factors</strong> (2024 NGGEF: 0.960 / 2022 NGGEF: 0.931 tCO2e/MWh; DLGEF: 0.071 tCO2e/MWh) alongside metric-adjusted <strong>US EPA WARM v16</strong>, <strong>UK DESNZ/DEFRA</strong>, and <strong>IPCC 2006</strong> baselines after deducting moisture/contamination. Independent reporting aid—not affiliated with DFFE, SAWIC, DEFRA, US EPA, or any PRO.
         </p>
       </section>
 

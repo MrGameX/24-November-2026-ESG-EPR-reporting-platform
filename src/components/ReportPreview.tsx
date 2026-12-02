@@ -12,6 +12,7 @@ import {
   isValidEvidenceRef,
 } from '../utils/reportCalculator';
 import { EsgEquivalenciesCard } from './EsgEquivalenciesCard';
+import { GeneralAnalyticsCharts } from './GeneralAnalyticsCharts';
 import {
   formatTonnageKPI,
   formatCo2eKPI,
@@ -45,6 +46,7 @@ interface ReportPreviewProps {
   onExportPDF: () => void;
   isGeneratingPDF?: boolean;
   pdfProgressText?: string;
+  auditLedgerSlot?: React.ReactNode;
 }
 
 export const ReportPreview: React.FC<ReportPreviewProps> = ({
@@ -54,8 +56,10 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
   onExportPDF,
   isGeneratingPDF = false,
   pdfProgressText = '',
+  auditLedgerSlot,
 }) => {
   const [copied, setCopied] = useState<boolean>(false);
+  const [showVisualCharts, setShowVisualCharts] = useState<boolean>(true);
   const [showEsgCard, setShowEsgCard] = useState<boolean>(true);
   const [showFormulaAppendix, setShowFormulaAppendix] = useState<boolean>(true);
 
@@ -98,7 +102,9 @@ SOCIO-ECONOMIC IMPACT:
 - Informal / SMME Share: ${summary.informalPercentage.toFixed(1)}% (${summary.informalTons > 0 && summary.informalTons < 1 ? `${formatKgValue(summary.informalTons * 1000)} kg` : `${summary.informalTons.toFixed(2)} tons`})
 - Total Direct Buy-Back Paid: ${formatZarCurrency(summary.totalBuyBackZar)}
 
-Calibrated using DFFE 2024 Grid Emission Factors Report (NGGEF 0.960 tCO2e/MWh; DLGEF 0.071 tCO2e/MWh).`;
+Actual mass totals derive from logged weighbridge tickets, manifests, and Safe Disposal Certificates (distinguishing Tier 2 self-reported entries).
+GHG, energy, water, and tree equivalents are indicative estimates per 1,000 kg metric tonne modeled on US EPA WARM v16 (metric-adjusted), UK DESNZ/DEFRA GHG Conversion Factors, IPCC 2006, and DFFE SA Grid Factors (2024 NGGEF 0.960 / 2022 NGGEF 0.931 tCO2e/MWh; DLGEF 0.071 tCO2e/MWh).
+Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAWIS, DEFRA/UK DESNZ, US EPA, SANAS, or any SA PRO.`;
 
     navigator.clipboard?.writeText?.(text);
     setCopied(true);
@@ -117,6 +123,15 @@ Calibrated using DFFE 2024 Grid Emission Factors Report (NGGEF 0.960 tCO2e/MWh; 
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-medium text-slate-700 cursor-pointer select-none whitespace-nowrap">
+            <input
+              type="checkbox"
+              checked={showVisualCharts}
+              onChange={(e) => setShowVisualCharts(e.target.checked)}
+              className="w-3.5 h-3.5 accent-emerald-700 rounded cursor-pointer"
+            />
+            <span>Visual Charts</span>
+          </label>
           <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-medium text-slate-700 cursor-pointer select-none whitespace-nowrap">
             <input
               type="checkbox"
@@ -393,6 +408,11 @@ Calibrated using DFFE 2024 Grid Emission Factors Report (NGGEF 0.960 tCO2e/MWh; 
             </div>
           </div>
         </div>
+
+        {/* VISUAL SECTOR CHARTS */}
+        {showVisualCharts && (
+          <GeneralAnalyticsCharts entries={entries} summary={summary} />
+        )}
 
         {/* ======================================================== */}
         {/* SECTION 2 — RELATABLE IMPACT EQUIVALENTS (BENCHMARKS)     */}
@@ -834,31 +854,37 @@ Calibrated using DFFE 2024 Grid Emission Factors Report (NGGEF 0.960 tCO2e/MWh; 
                   1. Official SA Grid Factor Source:
                 </span>
                 <p className="text-slate-600 text-[11px] leading-relaxed">
-                  Department of Forestry, Fisheries and the Environment (DFFE) 2024 Grid Emission Factors Report:{' '}
-                  <strong className="whitespace-nowrap">NGGEF 0.960 tCO2e/MWh</strong>
-                  ; <span className="whitespace-nowrap">DLGEF 0.071 tCO2e/MWh</span>.
+                  Department of Forestry, Fisheries and the Environment (DFFE) Grid Emission Factors Reports:{' '}
+                  <strong className="whitespace-nowrap">2024 NGGEF 0.960 tCO2e/MWh</strong> (0.960 kg CO2e/kWh);{' '}
+                  <span className="whitespace-nowrap">2022 NGGEF 0.931 tCO2e/MWh</span>;{' '}
+                  <span className="whitespace-nowrap">DLGEF 0.071 tCO2e/MWh</span>.
                 </p>
               </div>
 
             {/* Source 2: Material Baselines */}
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
               <span className="font-bold text-slate-900 text-[11px] block">
-                2. Material Lifecycle Baselines:
+                2. Metric-Tonne Lifecycle Baselines:
               </span>
               <p className="text-slate-600 text-[11px] leading-relaxed">
-                Adapted from IPCC 2006 Guidelines / GHG Protocol & UK DEFRA material-embodied energy factors calibrated for SA grid intensity and anaerobic landfill methane avoidance.
+                Calibrated strictly per <strong>1,000 kg metric tonne</strong> (US EPA WARM v16 short-ton factors adjusted ×1.10231; never unadjusted 907.185 kg short tons), UK DESNZ/DEFRA GHG Conversion Factors, and IPCC 2006 Guidelines for SA grid intensity.
               </p>
             </div>
 
             {/* Source 3: Relatable Sources */}
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
               <span className="font-bold text-slate-900 text-[11px] block">
-                3. Relatable Equivalents Sources:
+                3. Relatable &amp; SA Industry Sources:
               </span>
               <p className="text-slate-600 text-[11px] leading-relaxed">
-                PRASA / Fibre Circle (17 trees/t & 26,500 L water/t); Eskom / SA Municipal residential benchmark (30 kWh/day); Water Footprint Network; US EPA / DFFE transport baseline (4.6 tCO2e/vehicle/year).
+                Fibre Circle / PRASA (17 trees/t &amp; 26,500 L/t); Eskom residential benchmark (30 kWh/day); Water Footprint Network; US EPA / SA fleet transport baseline (4.6 tCO2e/vehicle/yr · 0.20 kg CO2e/km); PETCO, Polyco, MetPac-SA, TGRC &amp; eWASA alignment.
               </p>
             </div>
+          </div>
+
+          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
+            <strong className="text-slate-900">South African Statutory &amp; PRO Audit Boundaries (NEM:WA Sec. 18 &amp; SAWIS):</strong>{' '}
+            This document consolidates weighbridge tickets, manifests, and Safe Disposal Certificates (SDCs) to support client ESG reporting and PRO/EPR mass-balance preparation (Paper: Fibre Circle; PET: PETCO; Polyolefins: Polyco; Glass: TGRC; Metals: MetPac-SA; WEEE: eWASA; Organics: DFFE Organic Norms &amp; Standards). Obligated producers and large waste handlers must still submit official statutory returns directly via registered PROs and the DFFE SAWIS portal (GN R.625) with original weighbridge/sales records.
           </div>
 
           {/* Exact Worked Formula Table */}
@@ -980,6 +1006,9 @@ Calibrated using DFFE 2024 Grid Emission Factors Report (NGGEF 0.960 tCO2e/MWh; 
         </div>
         )}
 
+        {/* AUDIT EVIDENCE LEDGER */}
+        {auditLedgerSlot}
+
         {/* ======================================================== */}
         {/* MANDATORY LEGAL DISCLAIMER (EXACT VERBATIM TEXT)         */}
         {/* ======================================================== */}
@@ -990,10 +1019,10 @@ Calibrated using DFFE 2024 Grid Emission Factors Report (NGGEF 0.960 tCO2e/MWh; 
               <span>Mandatory Legal Disclaimer:</span>
             </div>
             <p className="text-[11px] text-slate-700">
-              Disclaimer: This report is an independent data aggregation and environmental impact estimation summary. It is not a SANAS accreditation, DFFE-registered Producer Responsibility Organisation (PRO) filing, or formal regulatory audit. Physical weights are client-supplied; environmental and relatable equivalents apply South African DFFE Grid Emission Factors alongside published IPCC/DEFRA and industry lifecycle benchmarks for internal ESG tracking, JSE Sustainability Disclosure Guidance, and IFRS S1/S2 reporting support.
+              <strong>Methodology &amp; Source Data Basis:</strong> Actual mass and volume totals reported in this ledger come directly from client-supplied and contractor-logged verified weighbridge tickets, collection manifests, and Safe Disposal Certificates (SDCs), with unverified entries transparently flagged as Tier 2 Self-Reported / Pending Verification. GHG (Scope 3 CO2e), energy, water, compost, and tree equivalents are non-binding indicative estimates modeled per <strong>1,000 kg metric tonne</strong> on published lifecycle and waste frameworks — specifically <strong>US EPA WARM v16</strong> (adjusted from short tons to metric tonnes), <strong>UK DESNZ/DEFRA GHG Conversion Factors</strong>, <strong>IPCC 2006 Guidelines</strong>, and <strong>South African DFFE Grid Emission Factors</strong> (2024 NGGEF 0.960 tCO2e/MWh; 2022 NGGEF 0.931 tCO2e/MWh; DLGEF 0.071 tCO2e/MWh) — for internal ESG tracking, JSE Sustainability Disclosure Guidance, GRI 306, and IFRS S1/S2 support.
             </p>
             <p className="text-[11px] text-slate-700 pt-1.5 border-t border-slate-200/90">
-              <strong>DFFE Organic Waste &amp; Non-Binding ESG Equivalencies Notice:</strong> Categorisation references the National Environmental Management: Waste Act (Act 59 of 2008), the South African Waste Information Centre (SAWIC GW 20), and the DFFE National Norms and Standards for the Treatment of Organic Waste (noting that organic waste falls under DFFE Norms &amp; Standards rather than Section 18 EPR packaging regulations). This tool is not affiliated with or endorsed by the DFFE, SAWIC, or any PRO, and all equivalency figures are non-binding indicative ESG estimates rather than certified carbon credits or statutory SAWIS filings.
+              <strong>Independence, Statutory &amp; Non-Affiliation Notice:</strong> This platform is an independent sustainability reporting aid and is <strong>not officially affiliated with, approved by, or endorsed by DFFE, SAWIC/SAWIS, UK DESNZ/DEFRA, the US EPA, SANAS, or any South African Producer Responsibility Organisation (PRO)</strong> (including PETCO, Polyco, Fibre Circle, MetPac-SA, The Glass Recycling Company, eWASA, or the ROSE Foundation). Categorisation references the National Environmental Management: Waste Act (Act 59 of 2008), SAWIC codes (GW 20 &amp; GW 50–55), Section 18 EPR Regulations, and the DFFE National Norms and Standards for the Treatment of Organic Waste (noting organic waste falls outside Section 18 packaging EPR). Outputs do not constitute a SANAS-accredited verification, certified carbon offset credits, or a statutory SAWIS/PRO filing.
             </p>
           </div>
 

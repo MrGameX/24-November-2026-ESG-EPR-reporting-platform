@@ -89,7 +89,7 @@ export const HAZARDOUS_STREAM_PRESETS: Record<
     modeledRecoveryCo2eKgPerTon: 420,
     modeledRecoveryEnergyKwhPerTon: 1850,
     modeledBasisNote:
-      'Modeled estimate: residual-drum steel/HDPE recovery or RDF co-processing baseline (DEFRA/IPCC industrial waste factors).',
+      'Modeled estimate per metric tonne (1,000 kg): residual-drum steel/HDPE recovery or RDF co-processing baseline (UK DESNZ/DEFRA, US EPA WARM v16 metric-adjusted & IPCC industrial waste factors).',
   },
   'Oily Rags & Absorbents': {
     defaultSawicCode: 'HW 03 (Contaminated Packaging & Absorbents)',
@@ -97,7 +97,7 @@ export const HAZARDOUS_STREAM_PRESETS: Record<
     modeledRecoveryCo2eKgPerTon: 380,
     modeledRecoveryEnergyKwhPerTon: 2400,
     modeledBasisNote:
-      'Modeled estimate: cement-kiln co-processing thermal substitution vs. virgin coal baseline (DFFE NGGEF 0.960 tCO2e/MWh).',
+      'Modeled estimate per metric tonne (1,000 kg): cement-kiln co-processing thermal substitution vs. virgin coal baseline (DFFE NGGEF 2024: 0.960 / 2022: 0.931 tCO2e/MWh).',
   },
   'E-Waste / Hazardous Batteries': {
     defaultSawicCode: 'HW 04 (Batteries & Hazardous WEEE)',
@@ -105,7 +105,7 @@ export const HAZARDOUS_STREAM_PRESETS: Record<
     modeledRecoveryCo2eKgPerTon: 2400,
     modeledRecoveryEnergyKwhPerTon: 3600,
     modeledBasisNote:
-      'Modeled estimate: ERA SA / UNEP hazardous WEEE & lead-acid/lithium metal recovery lifecycle factor.',
+      'Modeled estimate per metric tonne (1,000 kg): eWASA / ERA SA / UNEP hazardous WEEE & lead-acid/lithium metal recovery lifecycle factor.',
   },
   'Solvent & Chemical Containers': {
     defaultSawicCode: 'HW 02 (Solvents & Organic Chemicals)',

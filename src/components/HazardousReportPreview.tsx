@@ -19,6 +19,7 @@ interface HazardousReportPreviewProps {
   onExportPDF: () => void;
   isGeneratingPDF?: boolean;
   pdfProgressText?: string;
+  auditLedgerSlot?: React.ReactNode;
 }
 
 const NOT_PROVIDED = 'Pending Verification / Not Provided';
@@ -29,8 +30,10 @@ export const HazardousReportPreview: React.FC<HazardousReportPreviewProps> = ({
   onExportPDF,
   isGeneratingPDF = false,
   pdfProgressText = '',
+  auditLedgerSlot,
 }) => {
   const [copied, setCopied] = useState<boolean>(false);
+  const [showVisualCharts, setShowVisualCharts] = useState<boolean>(true);
   const summary = calculateHazardousSummary(entries);
 
   const handlePrint = () => {
@@ -58,7 +61,7 @@ ISOLATED HAZARDOUS WASTE TOTALS (NEM:WA / GN R.633–R.635):
 - Chain-of-Custody Complete: ${summary.complianceCompleteCount}/${summary.totalEntriesCount} (${summary.complianceFlaggedCount} flagged)
 - Modeled Recovery Estimates (Not Measured Meter Data): ${formatProportionalCount(summary.totalModeledCo2eAvoidedKg)} kg CO2e avoided | ${formatProportionalCount(summary.totalModeledEnergyRecoveredKwh)} kWh
 
-Reported separately from general non-hazardous diversion per NEM:WA Act 59 of 2008 & GRI 306.`;
+Actual mass/volume totals derive from logged weighbridge tickets, hazardous manifests, and Safe Disposal Certificates (with liquid volumes flagged as modeled density conversions). Modeled recovery equivalents reference US EPA WARM v16 (metric-adjusted), UK DESNZ/DEFRA, IPCC 2006, and DFFE SA grid factors. Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAWIS, DEFRA/UK DESNZ, US EPA, SANAS, or any SA PRO.`;
 
     navigator.clipboard?.writeText?.(text);
     setCopied(true);
@@ -77,6 +80,15 @@ Reported separately from general non-hazardous diversion per NEM:WA Act 59 of 20
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-medium text-slate-700 cursor-pointer select-none whitespace-nowrap">
+            <input
+              type="checkbox"
+              checked={showVisualCharts}
+              onChange={(e) => setShowVisualCharts(e.target.checked)}
+              className="w-3.5 h-3.5 accent-amber-700 rounded cursor-pointer"
+            />
+            <span>Visual Charts</span>
+          </label>
           <button
             type="button"
             onClick={handleCopySummary}
@@ -126,7 +138,7 @@ Reported separately from general non-hazardous diversion per NEM:WA Act 59 of 20
       {/* PRINTABLE STANDALONE HAZARDOUS EXECUTIVE DOCUMENT */}
       <div
         id="printable-hazardous-report"
-        className="bg-white rounded-2xl sm:rounded-3xl p-6 sm:p-10 lg:p-12 border border-slate-200/90 shadow-md text-slate-900 font-sans space-y-8"
+        className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-10 lg:p-12 border border-slate-200/90 shadow-md text-slate-900 font-sans space-y-8"
       >
         {/* HEADER & METADATA BLOCK */}
         <div className="border-b-2 border-slate-900 pb-6 space-y-5 avoid-break">
@@ -211,7 +223,11 @@ Reported separately from general non-hazardous diversion per NEM:WA Act 59 of 20
         </div>
 
         {/* SECTION 1 — HAZARDOUS LEDGER & MODELED EQUIVALENCIES */}
-        <HazardousReportSection entries={entries} standaloneMode />
+        <HazardousReportSection
+          entries={entries}
+          standaloneMode
+          showCharts={showVisualCharts}
+        />
 
         {/* OPERATIONS SIGN-OFF & CUSTODY STAMP */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-slate-200 text-xs avoid-break">
@@ -251,6 +267,9 @@ Reported separately from general non-hazardous diversion per NEM:WA Act 59 of 20
           </div>
         </div>
 
+        {/* AUDIT EVIDENCE LEDGER */}
+        {auditLedgerSlot}
+
         {/* MANDATORY LEGAL & COMPLIANCE DISCLAIMER */}
         <div className="pt-4 border-t-2 border-slate-900 avoid-break">
           <div className="p-4 bg-slate-100 rounded-xl border border-slate-300 text-xs text-slate-700 space-y-1.5 font-sans leading-relaxed">
@@ -259,7 +278,10 @@ Reported separately from general non-hazardous diversion per NEM:WA Act 59 of 20
               <span>Mandatory Hazardous Waste &amp; Regulatory Scope Notice:</span>
             </div>
             <p className="text-[11px] text-slate-700">
-              Disclaimer: This report aggregates client-supplied hazardous and controlled waste records aligned with the National Environmental Management: Waste Act 59 of 2008 (NEM:WA), GN R.633, GN R.634, GN R.635, SAWIC categories (HW 01–HW 99), and GRI 306 separation principles. It does not replace statutory SAWIS filings, signed Dangerous Goods manifests, or SANAS-accredited audits. Attach site-specific laboratory Safety Data Sheets (SDS) and TC/LC (TCLP) assessments per GN R.635 for formal compliance sign-off.
+              <strong>Methodology &amp; Custody Basis:</strong> Actual hazardous mass and volume totals come directly from client-supplied and contractor-logged weighbridge tickets, hazardous waste manifests (GN R.633), and Safe Disposal Certificates (SDCs), with liquid volume entries explicitly flagged as modeled density conversions (kg/L). Any CO2e and energy recovery figures are non-binding indicative estimates modeled per <strong>1,000 kg metric tonne</strong> on published lifecycle/waste frameworks (<strong>US EPA WARM v16</strong> metric-adjusted, <strong>UK DESNZ/DEFRA GHG Conversion Factors</strong>, <strong>IPCC 2006</strong>, <strong>DFFE SA Grid Emission Factors</strong> [2024 NGGEF 0.960 / 2022 NGGEF 0.931 tCO2e/MWh], ROSE Foundation, and eWASA) — never measured meter data or certified offsets.
+            </p>
+            <p className="text-[11px] text-slate-700 pt-1.5 border-t border-slate-200/90">
+              <strong>Independence, Statutory &amp; Non-Affiliation Notice:</strong> This platform is an independent reporting aid aligned with NEM:WA (Act 59 of 2008), GN R.633, GN R.634, GN R.635, SAWIC (HW 01–HW 99), and GRI 306 separation principles, and is <strong>not officially affiliated with, approved by, or endorsed by DFFE, SAWIC/SAWIS, UK DESNZ/DEFRA, the US EPA, SANAS, or any SA PRO</strong> (including ROSE Foundation or eWASA). It does not replace statutory SAWIS filings, signed Dangerous Goods manifests, or SANAS-accredited audits. Attach site-specific laboratory Safety Data Sheets (SDS) and TC/LC (TCLP) assessments per GN R.635 for formal compliance sign-off.
             </p>
           </div>
 

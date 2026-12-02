@@ -247,7 +247,7 @@ export const EsgEquivalenciesCard: React.FC<EsgEquivalenciesCardProps> = ({
           {equiv.excludedSecondaryTons > 0 ? (
             <span>
               This equivalency module covers <strong>{formatLedgerTons(equiv.totalNetDivertedTons)} t</strong> across Organic (GW 20), Paper (GW 50), Plastics (GW 51), Glass (GW 52), and Metals (GW 53). The remaining{' '}
-              <strong>{formatLedgerTons(equiv.excludedSecondaryTons)} t</strong> from E-Waste (GW 54) and/or Textiles (GW 55) are excluded from this card&apos;s benchmarks and are fully included in Sections 1, 3, and 6 totals (
+              <strong>{formatLedgerTons(equiv.excludedSecondaryTons)} t</strong> from E-Waste (GW 18) and/or Textiles (GW 10 / GW 99) are excluded from this card&apos;s benchmarks and are fully included in Sections 1, 3, and 6 totals (
               <strong>{formatLedgerTons(equiv.totalNetDivertedTons + equiv.excludedSecondaryTons)} t</strong> combined).
             </span>
           ) : (

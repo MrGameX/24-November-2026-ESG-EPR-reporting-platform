@@ -7,6 +7,7 @@ import {
   isValidHazFile,
 } from '../utils/hazardousCalculator';
 import { formatLedgerTons, formatProportionalCount } from '../utils/formatters';
+import { HazardousAnalyticsCharts } from './HazardousAnalyticsCharts';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -21,6 +22,7 @@ interface HazardousReportSectionProps {
   entries: HazardousWasteEntry[];
   nonHazardousNetTons?: number;
   standaloneMode?: boolean;
+  showCharts?: boolean;
 }
 
 const NOT_PROVIDED = 'Pending Verification / Not Provided';
@@ -29,6 +31,7 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
   entries,
   nonHazardousNetTons,
   standaloneMode = false,
+  showCharts = true,
 }) => {
   const [showAuditDrawer, setShowAuditDrawer] = useState<boolean>(false);
 
@@ -147,7 +150,7 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
         </div>
 
         <div
-          className={`p-3.5 rounded-xl border min-w-0 ${
+          className={`col-span-2 lg:col-span-1 p-3.5 rounded-xl border min-w-0 ${
             summary.complianceFlaggedCount > 0
               ? 'bg-amber-50/80 border-amber-300'
               : 'bg-emerald-50/70 border-emerald-200'
@@ -243,6 +246,9 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
         </div>
       </div>
 
+      {/* Hazardous Sector Visuals */}
+      {showCharts && <HazardousAnalyticsCharts entries={entries} />}
+
       {/* Expandable Audit & Methodology Drawer */}
       {showAuditDrawer && (
         <div className="bg-amber-50/50 rounded-xl p-4 border border-amber-200 text-[11px] text-slate-700 space-y-2 avoid-break">
@@ -279,15 +285,15 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
 
       {/* Hazardous Waste & Chain-of-Custody Table */}
       <div className="overflow-x-auto border border-slate-200 rounded-xl avoid-break">
-        <table className="w-full text-left text-[11px] border-collapse">
+        <table className="w-full min-w-[780px] text-left text-[11px] border-collapse">
           <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
             <tr>
               <th className="py-2.5 px-3">Stream &amp; SAWIC / GN R.635</th>
               <th className="py-2.5 px-3">Treatment / Disposal Route</th>
-              <th className="py-2.5 px-3 text-right">Converted Mass &amp; Basis</th>
+              <th className="py-2.5 px-3 text-right whitespace-nowrap">Converted Mass &amp; Basis</th>
               <th className="py-2.5 px-3">Weighbridge &amp; Transporter</th>
               <th className="py-2.5 px-3">Receiving Facility &amp; SDC / Manifest</th>
-              <th className="py-2.5 px-3 text-center">Compliance Check</th>
+              <th className="py-2.5 px-3 text-center whitespace-nowrap">Compliance Check</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-slate-800">
@@ -495,14 +501,14 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
           </div>
           <div className="bg-white p-3 rounded-lg border border-slate-200 space-y-1">
             <strong className="text-slate-900 block">
-              Reporting Principles, Formulas &amp; Formal Audit Sign-Off:
+              Reporting Principles, Metric-Tonne Formulas &amp; Formal Audit Sign-Off:
             </strong>
             <p>
-              Disclosure structure follows <strong>GHG Protocol, ISO 14064-1, and GRI 306: Waste (2020)</strong> separation principles.{' '}
+              Disclosure structure follows <strong>GHG Protocol, ISO 14064-1, and GRI 306: Waste (2020)</strong> separation principles strictly per <strong>1,000 kg metric tonne</strong>.{' '}
               <span className="font-mono text-[10px]">
                 Mass (kg) = kg × 1 (÷ 1,000 = t) | t × 1,000 | L × density (kg/L); Diverted (kg) = Mass − Residue/Landfill; Hazardous Diversion % = (Diverted ÷ Total Hazardous) × 100 (Landfill = 0% &amp; 0 recovery credit).
               </span>{' '}
-              Statutory frameworks govern legal classification only; all quantities, density assumptions, and recovery emission factors are user-supplied or modeled estimates (not measured meter data or certified offsets).{' '}
+              Actual mass/volume totals come from weighbridge tickets, manifests, and Safe Disposal Certificates (SDCs); recovery equivalents are indicative estimates modeled on <strong>US EPA WARM v16</strong> (metric-adjusted), <strong>UK DESNZ/DEFRA</strong>, <strong>IPCC 2006</strong>, <strong>DFFE SA grid factors</strong> (2024 NGGEF 0.960 / 2022 NGGEF 0.931 tCO2e/MWh), ROSE Foundation, and eWASA (not measured meter data or certified offsets).{' '}
               <strong>
                 Site-specific laboratory Safety Data Sheets (SDS), Total/Leachable Concentration (TC/LC / TCLP) assessments per GN R.635, and facility-verified emission factors must be attached for formal audit sign-off.
               </strong>

@@ -120,7 +120,7 @@ export const calculateEsgEquivalencies = (
         glassWaterL += m.waterSavedLitres;
         break;
       default:
-        // E-Waste (GW 54) & Textiles (GW 55) are included in Sections 1–6 primary ledger totals
+        // E-Waste (GW 18) & Textiles (GW 10 / GW 99) are included in Sections 1–6 primary ledger totals
         excludedSecondaryTons += m.netRecycledTons;
         break;
     }
@@ -136,7 +136,8 @@ export const calculateEsgEquivalencies = (
   const totalCompostProducedKg = organicCompostEligibleTons * 350;
   const totalTreesPreserved = paperTrees;
   const totalEnergySavedKwh = plasticsEnergyKwh;
-  const totalVehicleKmAvoided = metalsTons * 14000;
+  // Derived from metals CO2e savings at 0.20 kg CO2e/km (46,000 km/t Aluminium; 9,000 km/t Ferrous)
+  const totalVehicleKmAvoided = metalsCo2eKg / 0.2;
   const totalVirginRawMaterialKg = glassTons * 1200;
 
   const buckets: EsgEquivalencyBucketResult[] = [
@@ -190,7 +191,7 @@ export const calculateEsgEquivalencies = (
       specificMetricValue: totalVehicleKmAvoided,
       specificMetricUnit: 'km',
       specificMetricLabel: 'Passenger vehicle travel avoided',
-      perTonFactorSummary: '9,200 / 1,800 kg CO2e | 8,500 / 3,200 L | 14,000 km',
+      perTonFactorSummary: '9,200 / 1,800 kg CO2e | 8,500 / 3,200 L | 46,000 / 9,000 km',
     },
     {
       key: 'glass',

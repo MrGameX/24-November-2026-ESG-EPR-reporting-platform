@@ -490,24 +490,24 @@ export const HazardousInputSection: React.FC<HazardousInputSectionProps> = ({
             {showAuditDrawer && (
               <div className="bg-white rounded-xl p-3.5 border border-amber-200/90 space-y-2 text-[11px] text-slate-700">
                 <strong className="text-slate-900 block">
-                  Explicit Unit Conversion &amp; Modeled Equivalency Formulas:
+                  Explicit Unit Conversion (1,000 kg Metric Tonnes) &amp; Modeled Equivalency Basis:
                 </strong>
                 <ul className="list-disc pl-4 space-y-1">
                   <li>
-                    <strong>Direct Scale Mass (kg / tonnes):</strong>{' '}
+                    <strong>Direct Scale Mass (kg / metric tonnes):</strong>{' '}
                     <span className="font-mono">Mass (kg) = Quantity (kg)</span> or{' '}
-                    <span className="font-mono">Quantity (t) × 1,000</span>. Labeled as Direct Scale Weight.
+                    <span className="font-mono">Quantity (t) × 1,000</span>. Sourced directly from verified weighbridge tickets, manifests, and SDCs; labeled as Direct Scale Weight.
                   </li>
                   <li>
                     <strong>Volume-to-Mass Conversion (litres):</strong>{' '}
-                    <span className="font-mono">Mass (kg) = Volume (L) × Density (kg/L)</span>. Explicitly flagged as a <strong>Modeled Density Conversion</strong> rather than direct weighbridge scale mass.
+                    <span className="font-mono">Mass (kg) = Volume (L) × Density (kg/L)</span> (e.g., 0.85–0.88 kg/L oils, 1.00 kg/L aqueous, 1.15 kg/L sludge). Flagged as a <strong>Modeled Density Conversion</strong> rather than direct weighbridge scale mass.
                   </li>
                   <li>
                     <strong>Hazardous Diversion Rate (%):</strong>{' '}
                     <span className="font-mono">(Diverted / Recovered / Treated Mass ÷ Total Hazardous Mass) × 100</span>. Licensed Hazardous Landfill Disposal counts as 0% diverted.
                   </li>
                   <li>
-                    <strong>Modeled Resource / Emissions Equivalencies:</strong> Applied only to recovery/co-processing/treatment routes (never landfill disposal) using DEFRA/IPCC/ROSE/ERA industry baselines and transparently labeled as <strong>Modeled Estimates (not measured meter data)</strong>. Attach site-specific lab SDS / TCLP (GN R.635) and facility emission factors for formal audit sign-off.
+                    <strong>Indicative Modeled Resource / CO2e Equivalents:</strong> Applied only to recovery/co-processing/treatment routes (never landfill disposal) per <strong>1,000 kg metric tonne</strong> using <strong>US EPA WARM v16 (metric-adjusted)</strong>, <strong>UK DESNZ/DEFRA</strong>, <strong>IPCC 2006</strong>, and <strong>DFFE SA Grid Factors</strong> (2024 NGGEF 0.960 / 2022 NGGEF 0.931 tCO2e/MWh), with SA sector context from <strong>ROSE Foundation</strong> and <strong>eWASA</strong>. Labeled as <strong>Modeled Estimates (not measured meter data)</strong>. Independent reporting aid—not affiliated with DFFE, SAWIC, DEFRA, US EPA, or any PRO.
                   </li>
                 </ul>
               </div>

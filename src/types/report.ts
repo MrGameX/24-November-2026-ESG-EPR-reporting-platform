@@ -20,11 +20,11 @@ export type OrganicTreatmentMethod =
   | 'Food Redistribution';
 
 export interface ConversionFactor {
-  carbonFactor: number; // tCO2e / ton avoided
-  energyFactor: number; // kWh / ton saved
-  landfillFactor: number; // m3 / ton landfill airspace saved
-  waterFactor: number; // Litres of water / ton conserved
-  treesFactor: number; // mature trees / ton spared (paper only)
+  carbonFactor: number; // tCO2e / metric tonne (1,000 kg) avoided
+  energyFactor: number; // kWh / metric tonne (1,000 kg) saved
+  landfillFactor: number; // m3 / metric tonne landfill airspace saved
+  waterFactor: number; // Litres of water / metric tonne conserved
+  treesFactor: number; // mature trees / metric tonne spared (paper only)
   sawicCode: string;
   dffeBaselineRef: string;
 }
@@ -37,7 +37,7 @@ export const SA_CONVERSION_FACTORS: Record<MaterialCategory, ConversionFactor> =
     waterFactor: 26500,
     treesFactor: 17,
     sawicCode: 'GW 50 (Paper & Cardboard)',
-    dffeBaselineRef: 'IPCC 2006 / DFFE Waste R&D (K4 Corrugated & Office Fiber)',
+    dffeBaselineRef: 'Fibre Circle / PRASA SA · IPCC 2006 / US EPA WARM v16 (metric-tonne adjusted) & UK DESNZ/DEFRA',
   },
   'PET Plastic': {
     carbonFactor: 1.85,
@@ -46,7 +46,7 @@ export const SA_CONVERSION_FACTORS: Record<MaterialCategory, ConversionFactor> =
     waterFactor: 5000,
     treesFactor: 0,
     sawicCode: 'GW 51 (Plastics - PET)',
-    dffeBaselineRef: 'WRAP / DFFE EPR Guidelines (rPET Bottle-to-Bottle)',
+    dffeBaselineRef: 'PETCO / DFFE Sec. 18 EPR · US EPA WARM v16 (metric-adjusted) & UK DESNZ/DEFRA rPET Baselines',
   },
   'HDPE / LDPE / PP Plastics': {
     carbonFactor: 1.55,
@@ -55,7 +55,7 @@ export const SA_CONVERSION_FACTORS: Record<MaterialCategory, ConversionFactor> =
     waterFactor: 4500,
     treesFactor: 0,
     sawicCode: 'GW 51 (Plastics - Polyolefins)',
-    dffeBaselineRef: 'DEFRA 2024 / Plastics SA Industry Baselines',
+    dffeBaselineRef: 'Polyco / Plastics SA · UK DESNZ/DEFRA & US EPA WARM v16 (metric-tonne adjusted)',
   },
   'Glass': {
     carbonFactor: 0.35,
@@ -64,7 +64,7 @@ export const SA_CONVERSION_FACTORS: Record<MaterialCategory, ConversionFactor> =
     waterFactor: 1200,
     treesFactor: 0,
     sawicCode: 'GW 52 (Glass Cullet)',
-    dffeBaselineRef: 'The Glass Recycling Company SA / IPCC 2006 Cullet Baseline',
+    dffeBaselineRef: 'TGRC (The Glass Recycling Company SA) · US EPA WARM v16 (metric-adjusted) & IPCC 2006',
   },
   'Aluminium & Non-Ferrous Metals': {
     carbonFactor: 9.20,
@@ -73,7 +73,7 @@ export const SA_CONVERSION_FACTORS: Record<MaterialCategory, ConversionFactor> =
     waterFactor: 8500,
     treesFactor: 0,
     sawicCode: 'GW 53 (Metals - Non-Ferrous)',
-    dffeBaselineRef: 'International Aluminium Institute / DFFE NGGEF 0.960 tCO2e/MWh',
+    dffeBaselineRef: 'MetPac-SA / IAI · US EPA WARM v16 (metric-adjusted) & DFFE NGGEF (0.960 / 0.931 tCO2e/MWh)',
   },
   'Ferrous Metals (Steel/Tin)': {
     carbonFactor: 1.80,
@@ -82,7 +82,7 @@ export const SA_CONVERSION_FACTORS: Record<MaterialCategory, ConversionFactor> =
     waterFactor: 3200,
     treesFactor: 0,
     sawicCode: 'GW 53 (Metals - Ferrous)',
-    dffeBaselineRef: 'WorldSteel Life Cycle Inventory / Collect-a-Can Baseline',
+    dffeBaselineRef: 'MetPac-SA / WorldSteel LCI · US EPA WARM v16 (metric-adjusted) & UK DESNZ/DEFRA',
   },
   'E-Waste (WEEE)': {
     carbonFactor: 2.40,
@@ -90,8 +90,8 @@ export const SA_CONVERSION_FACTORS: Record<MaterialCategory, ConversionFactor> =
     landfillFactor: 1.0,
     waterFactor: 6000,
     treesFactor: 0,
-    sawicCode: 'GW 54 (WEEE Electronics)',
-    dffeBaselineRef: 'ERA South Africa / UNEP E-Waste Life Cycle Assessment',
+    sawicCode: 'GW 18 (Decontaminated WEEE)',
+    dffeBaselineRef: 'eWASA / ERA South Africa · SAWIS GW 18 (decontaminated non-hazardous WEEE) · UNEP LCA & UK DESNZ/DEFRA',
   },
   'Textiles & Cotton': {
     carbonFactor: 2.10,
@@ -99,8 +99,8 @@ export const SA_CONVERSION_FACTORS: Record<MaterialCategory, ConversionFactor> =
     landfillFactor: 1.4,
     waterFactor: 10000,
     treesFactor: 0,
-    sawicCode: 'GW 55 (Textile Waste)',
-    dffeBaselineRef: 'Water Footprint Network / WRAP Sustainable Clothing Action Plan',
+    sawicCode: 'GW 10 / GW 99 (Clean Textiles & Cotton)',
+    dffeBaselineRef: 'No active SA Sec. 18 PRO · Clean industrial rag/insulation downcycling & reuse (WRAP / Water Footprint Network modeled benchmark)',
   },
   'Organic Waste (SAWIC GW 20)': {
     carbonFactor: 0.60,
@@ -109,7 +109,7 @@ export const SA_CONVERSION_FACTORS: Record<MaterialCategory, ConversionFactor> =
     waterFactor: 18000,
     treesFactor: 0,
     sawicCode: 'GW 20 (Organic Waste)',
-    dffeBaselineRef: 'DFFE National Norms & Standards for Treatment of Organic Waste / IPCC 2006',
+    dffeBaselineRef: 'DFFE National Norms & Standards for Organic Waste / IPCC 2006 / US EPA WARM v16 (metric-adjusted)',
   },
 };
 

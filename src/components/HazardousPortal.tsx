@@ -29,6 +29,8 @@ interface HazardousPortalProps {
   onEntriesChange: (updated: HazardousWasteEntry[]) => void;
   onResetBlank: () => void;
   onLoadSample: () => void;
+  scannerSlot?: React.ReactNode;
+  auditLedgerSlot?: React.ReactNode;
 }
 
 export const HazardousPortal: React.FC<HazardousPortalProps> = ({
@@ -38,6 +40,8 @@ export const HazardousPortal: React.FC<HazardousPortalProps> = ({
   onEntriesChange,
   onResetBlank,
   onLoadSample,
+  scannerSlot,
+  auditLedgerSlot,
 }) => {
   const [viewMode, setViewMode] = useState<'split' | 'form' | 'report'>('split');
 
@@ -220,6 +224,9 @@ export const HazardousPortal: React.FC<HazardousPortalProps> = ({
               : 'hidden'
           }`}
         >
+          {/* Smart Document Scanner Slot */}
+          {scannerSlot}
+
           {/* Step 1: Parties */}
           <section className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-sm space-y-4">
             <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
@@ -349,6 +356,7 @@ export const HazardousPortal: React.FC<HazardousPortalProps> = ({
             onExportPDF={handleExportPDF}
             isGeneratingPDF={isGeneratingPDF}
             pdfProgressText={pdfProgressText}
+            auditLedgerSlot={auditLedgerSlot}
           />
         </div>
       </div>

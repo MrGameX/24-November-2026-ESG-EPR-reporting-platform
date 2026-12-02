@@ -5,8 +5,26 @@ import { ReportPreview } from './components/ReportPreview';
 import { SharePdfModal } from './components/SharePdfModal';
 import { FaqMethodologySection } from './components/FaqMethodologySection';
 import { HazardousPortal } from './components/HazardousPortal';
+import { SmartDocumentScanner } from './components/SmartDocumentScanner';
+import { AuditEvidenceLedger } from './components/AuditEvidenceLedger';
+import { EprRiskExposurePortal } from './components/EprRiskExposurePortal';
 import { ReportParties, MaterialEntry } from './types/report';
 import { HazardousWasteEntry } from './types/hazardous';
+import { EprExposureTabSnapshot } from './types/eprExposure';
+import {
+  createEmptyEprExposureSnapshot,
+  createSampleSaEprSnapshot,
+} from './utils/eprExposureCalculator';
+import {
+  AuditEvidenceRecord,
+  ExtractedDocumentPayload,
+  ScannedQueueItem,
+  ScanStreamType,
+} from './types/scanner';
+import {
+  buildEntriesFromVerifiedScan,
+  normalizeDocNumber,
+} from './utils/documentScannerMapper';
 import {
   SAMPLE_PARTIES,
   SAMPLE_ENTRIES,
@@ -30,9 +48,10 @@ import {
   BookOpen,
   Recycle,
   ShieldAlert,
+  TrendingUp,
 } from 'lucide-react';
 
-type ActivePortal = 'general' | 'hazardous' | 'faq';
+type ActivePortal = 'general' | 'hazardous' | 'epr_exposure' | 'faq';
 
 export default function App() {
   const [activePortal, setActivePortal] = useState<ActivePortal>('general');
@@ -57,6 +76,38 @@ export default function App() {
   const [shareDocType, setShareDocType] = useState<'report' | 'faq'>('report');
   const [isShareModalOpen, setIsShareModalOpen] = useState<boolean>(false);
   const [formResetKey, setFormResetKey] = useState<number>(0);
+
+  // Smart Document Scanner & Audit Evidence Ledger State
+  const [scanQueue, setScanQueue] = useState<ScannedQueueItem[]>([]);
+  const [selectedScanId, setSelectedScanId] = useState<string | null>(null);
+  const [autoRouteBanner, setAutoRouteBanner] = useState<string | null>(null);
+  const [auditLedger, setAuditLedger] = useState<AuditEvidenceRecord[]>([]);
+
+  // Isolated EPR & Risk Exposure Tab-Local State Slice (Read-Only Downstream Consumer)
+  const [eprTabHistory, setEprTabHistory] = useState<{
+    snapshot: EprExposureTabSnapshot;
+    past: EprExposureTabSnapshot[];
+    future: EprExposureTabSnapshot[];
+  }>(() => ({
+    snapshot: createEmptyEprExposureSnapshot(),
+    past: [],
+    future: [],
+  }));
+
+  const confirmedDocNumbers = Array.from(
+    new Set([
+      ...auditLedger.map((r) => r.normalizedDocNumber),
+      ...entries
+        .map((e) => normalizeDocNumber(e.documentRef || ''))
+        .filter(Boolean),
+      ...hazEntries
+        .flatMap((h) => [
+          normalizeDocNumber(h.weighbridgeTicketNo || ''),
+          normalizeDocNumber(h.certificateRef || ''),
+        ])
+        .filter(Boolean),
+    ])
+  );
 
   useEffect(() => {
     return () => {
@@ -107,6 +158,7 @@ export default function App() {
       reportDate: new Date().toISOString().split('T')[0],
     });
     setEntries([createBlankMaterialEntry()]);
+    setAuditLedger((prev) => prev.filter((r) => r.streamType !== 'RECYCLABLES'));
     setFormResetKey((k) => k + 1);
   };
 
@@ -142,6 +194,110 @@ export default function App() {
       reportDate: new Date().toISOString().split('T')[0],
     });
     setHazEntries([createBlankHazardousEntry()]);
+    setAuditLedger((prev) => prev.filter((r) => r.streamType !== 'HAZARDOUS'));
+  };
+
+  const handleAutoRouteStream = (targetStream: ScanStreamType, notice: string) => {
+    setActivePortal(targetStream === 'HAZARDOUS' ? 'hazardous' : 'general');
+    setAutoRouteBanner(notice);
+  };
+
+  const handleConfirmScan = (
+    queueItem: ScannedQueueItem,
+    verifiedPayload: ExtractedDocumentPayload
+  ) => {
+    const normDoc = normalizeDocNumber(verifiedPayload.documentNumber);
+    if (!normDoc || confirmedDocNumbers.includes(normDoc)) {
+      return;
+    }
+
+    const { recyclableEntries, hazardousEntries, auditRecord } =
+      buildEntriesFromVerifiedScan({
+        scanId: queueItem.id,
+        fileName: queueItem.fileName,
+        fileSize: queueItem.fileSize,
+        previewDataUrl: queueItem.previewDataUrl,
+        payload: verifiedPayload,
+      });
+
+    if (verifiedPayload.streamType === 'RECYCLABLES' && recyclableEntries.length > 0) {
+      setEntries((prev) => {
+        const isBlank =
+          prev.length === 1 &&
+          (Number(prev[0].grossKg) || 0) === 0 &&
+          !prev[0].documentRef.trim() &&
+          !prev[0].fileName;
+        return isBlank ? recyclableEntries : [...prev, ...recyclableEntries];
+      });
+      setParties((prev) => ({
+        ...prev,
+        corporateClient:
+          prev.corporateClient.trim() || verifiedPayload.generatorOrSite.trim(),
+        recyclerName:
+          prev.recyclerName.trim() || verifiedPayload.transporterOrFacility.trim(),
+      }));
+      setActivePortal('general');
+    } else if (verifiedPayload.streamType === 'HAZARDOUS' && hazardousEntries.length > 0) {
+      setHazEntries((prev) => {
+        const isBlank =
+          prev.length === 1 &&
+          (Number(prev[0].quantity) || 0) === 0 &&
+          !prev[0].streamDescription.trim() &&
+          !prev[0].weighbridgeTicketNo.trim() &&
+          !prev[0].fileName;
+        return isBlank ? hazardousEntries : [...prev, ...hazardousEntries];
+      });
+      setHazParties((prev) => ({
+        ...prev,
+        corporateClient:
+          prev.corporateClient.trim() || verifiedPayload.generatorOrSite.trim(),
+        recyclerName:
+          prev.recyclerName.trim() || verifiedPayload.transporterOrFacility.trim(),
+      }));
+      setActivePortal('hazardous');
+    }
+
+    setAuditLedger((prev) => [auditRecord, ...prev]);
+
+    setScanQueue((prev) => {
+      const updated = prev.map((q) =>
+        q.id === queueItem.id
+          ? { ...q, status: 'CONFIRMED' as const, extracted: verifiedPayload }
+          : q
+      );
+      const nextPending = updated.find(
+        (q) => q.id !== queueItem.id && q.status !== 'CONFIRMED'
+      );
+      setSelectedScanId(nextPending ? nextPending.id : queueItem.id);
+      return updated;
+    });
+  };
+
+  const handleDeleteAuditRecord = (recordId: string) => {
+    const target = auditLedger.find((r) => r.id === recordId);
+    if (!target) return;
+
+    const idSet = new Set(target.linkedEntryIds);
+    if (target.streamType === 'RECYCLABLES') {
+      setEntries((prev) => {
+        const remaining = prev.filter((e) => !idSet.has(e.id));
+        return remaining.length > 0 ? remaining : [createBlankMaterialEntry()];
+      });
+    } else {
+      setHazEntries((prev) => {
+        const remaining = prev.filter((e) => !idSet.has(e.id));
+        return remaining.length > 0 ? remaining : [createBlankHazardousEntry()];
+      });
+    }
+
+    setAuditLedger((prev) => prev.filter((r) => r.id !== recordId));
+    setScanQueue((prev) =>
+      prev.map((q) =>
+        q.id === target.scanItemId && q.status === 'CONFIRMED'
+          ? { ...q, status: 'READY' as const }
+          : q
+      )
+    );
   };
 
   const handlePrint = () => {
@@ -210,12 +366,68 @@ export default function App() {
     return handleExportReportPDF();
   };
 
+  // Tab-local isolated history handlers for EPR & Risk Exposure (never mutates diversion state)
+  const handleUpdateEprLiveSnapshot = (next: EprExposureTabSnapshot) => {
+    setEprTabHistory((prev) => ({
+      ...prev,
+      snapshot: next,
+    }));
+  };
+
+  const handleCommitEprHistoryPoint = (previousSnapshot: EprExposureTabSnapshot) => {
+    setEprTabHistory((prev) => ({
+      ...prev,
+      past: [...prev.past.slice(-29), previousSnapshot],
+      future: [],
+    }));
+  };
+
+  const handleCommitEprDiscreteSnapshot = (next: EprExposureTabSnapshot) => {
+    setEprTabHistory((prev) => ({
+      snapshot: next,
+      past: [...prev.past.slice(-29), prev.snapshot],
+      future: [],
+    }));
+  };
+
+  const handleUndoEprTab = () => {
+    setEprTabHistory((prev) => {
+      if (prev.past.length === 0) return prev;
+      const previous = prev.past[prev.past.length - 1];
+      return {
+        snapshot: previous,
+        past: prev.past.slice(0, -1),
+        future: [prev.snapshot, ...prev.future],
+      };
+    });
+  };
+
+  const handleRedoEprTab = () => {
+    setEprTabHistory((prev) => {
+      if (prev.future.length === 0) return prev;
+      const next = prev.future[0];
+      return {
+        snapshot: next,
+        past: [...prev.past, prev.snapshot],
+        future: prev.future.slice(1),
+      };
+    });
+  };
+
+  const handleLoadSampleSaEprDemo = () => {
+    handleCommitEprDiscreteSnapshot(createSampleSaEprSnapshot());
+  };
+
+  const handleClearEprTabOnly = () => {
+    handleCommitEprDiscreteSnapshot(createEmptyEprExposureSnapshot());
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A] font-sans antialiased selection:bg-emerald-500/20 selection:text-emerald-900">
       {/* 1. UNIFIED RESPONSIVE HEADER */}
       <div className="no-print lg:sticky lg:top-0 lg:z-40">
         <PilotBanner
-          activePortal={activePortal}
+          activePortal={activePortal === 'epr_exposure' ? 'general' : activePortal}
           onLoadSample={handleLoadSample}
           onLoadSmallClientSample={handleLoadSmallClientSample}
           onLoadBenchmark1000t={handleLoadBenchmark1000t}
@@ -246,25 +458,25 @@ export default function App() {
             </div>
           </div>
 
-          {/* Landing 3-Tab Switcher */}
+          {/* Landing 4-Tab Switcher */}
           <div
             role="tablist"
             aria-label="Workspace Portals"
-            className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold overflow-x-auto max-w-full shrink-0"
+            className="grid grid-cols-2 sm:flex sm:items-center gap-1 bg-slate-100 p-1 rounded-xl text-[11px] sm:text-xs font-semibold w-full md:w-auto shrink-0"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activePortal === 'general'}
               onClick={() => setActivePortal('general')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap min-w-0 ${
                 activePortal === 'general'
                   ? 'bg-emerald-700 text-white shadow-xs'
                   : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
-              <Recycle className="w-3.5 h-3.5" />
-              <span>General &amp; EPR Recycling</span>
+              <Recycle className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">General &amp; EPR Recycling</span>
             </button>
 
             <button
@@ -272,14 +484,29 @@ export default function App() {
               role="tab"
               aria-selected={activePortal === 'hazardous'}
               onClick={() => setActivePortal('hazardous')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap min-w-0 ${
                 activePortal === 'hazardous'
                   ? 'bg-amber-700 text-white shadow-xs'
                   : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
-              <ShieldAlert className="w-3.5 h-3.5" />
-              <span>Hazardous Waste Portal</span>
+              <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Hazardous Waste Portal</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activePortal === 'epr_exposure'}
+              onClick={() => setActivePortal('epr_exposure')}
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap min-w-0 ${
+                activePortal === 'epr_exposure'
+                  ? 'bg-[#0F172A] text-white shadow-xs'
+                  : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
+              }`}
+            >
+              <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">EPR &amp; Risk Exposure</span>
             </button>
 
             <button
@@ -287,14 +514,14 @@ export default function App() {
               role="tab"
               aria-selected={activePortal === 'faq'}
               onClick={() => setActivePortal('faq')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap min-w-0 ${
                 activePortal === 'faq'
                   ? 'bg-slate-900 text-white shadow-xs'
                   : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>Methodology &amp; FAQ</span>
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Methodology &amp; FAQ</span>
             </button>
           </div>
         </div>
@@ -309,6 +536,22 @@ export default function App() {
             pdfProgressText={pdfProgressText}
             onBackToWorkspace={() => setActivePortal('general')}
           />
+        ) : activePortal === 'epr_exposure' ? (
+          <EprRiskExposurePortal
+            readOnlyEntries={entries}
+            readOnlySummary={summary}
+            readOnlyParties={parties}
+            snapshot={eprTabHistory.snapshot}
+            canUndo={eprTabHistory.past.length > 0}
+            canRedo={eprTabHistory.future.length > 0}
+            onUpdateLiveSnapshot={handleUpdateEprLiveSnapshot}
+            onCommitHistoryPoint={handleCommitEprHistoryPoint}
+            onCommitDiscreteSnapshot={handleCommitEprDiscreteSnapshot}
+            onUndo={handleUndoEprTab}
+            onRedo={handleRedoEprTab}
+            onLoadSampleSaDemo={handleLoadSampleSaEprDemo}
+            onClearTabInputsOnly={handleClearEprTabOnly}
+          />
         ) : activePortal === 'hazardous' ? (
           <HazardousPortal
             parties={hazParties}
@@ -317,6 +560,28 @@ export default function App() {
             onEntriesChange={setHazEntries}
             onResetBlank={handleResetHazBlank}
             onLoadSample={handleLoadHazSample}
+            scannerSlot={
+              <SmartDocumentScanner
+                activeStreamMode="HAZARDOUS"
+                queue={scanQueue}
+                selectedId={selectedScanId}
+                onSelectQueueItem={setSelectedScanId}
+                onQueueChange={setScanQueue}
+                confirmedDocNumbers={confirmedDocNumbers}
+                autoRouteBanner={autoRouteBanner}
+                onDismissAutoRouteBanner={() => setAutoRouteBanner(null)}
+                onAutoRouteStream={handleAutoRouteStream}
+                onConfirmScan={handleConfirmScan}
+              />
+            }
+            auditLedgerSlot={
+              <AuditEvidenceLedger
+                records={auditLedger}
+                recyclableEntries={entries}
+                hazardousEntries={hazEntries}
+                onDeleteRecord={handleDeleteAuditRecord}
+              />
+            }
           />
         ) : (
           <div className="space-y-5">
@@ -398,6 +663,20 @@ export default function App() {
                   entries={entries}
                   onPartiesChange={handlePartiesChange}
                   onEntriesChange={handleEntriesChange}
+                  scannerSlot={
+                    <SmartDocumentScanner
+                      activeStreamMode="RECYCLABLES"
+                      queue={scanQueue}
+                      selectedId={selectedScanId}
+                      onSelectQueueItem={setSelectedScanId}
+                      onQueueChange={setScanQueue}
+                      confirmedDocNumbers={confirmedDocNumbers}
+                      autoRouteBanner={autoRouteBanner}
+                      onDismissAutoRouteBanner={() => setAutoRouteBanner(null)}
+                      onAutoRouteStream={handleAutoRouteStream}
+                      onConfirmScan={handleConfirmScan}
+                    />
+                  }
                 />
               </div>
 
@@ -418,6 +697,14 @@ export default function App() {
                   onExportPDF={handleExportReportPDF}
                   isGeneratingPDF={isGeneratingPDF}
                   pdfProgressText={pdfProgressText}
+                  auditLedgerSlot={
+                    <AuditEvidenceLedger
+                      records={auditLedger}
+                      recyclableEntries={entries}
+                      hazardousEntries={hazEntries}
+                      onDeleteRecord={handleDeleteAuditRecord}
+                    />
+                  }
                 />
               </div>
             </div>
@@ -432,11 +719,13 @@ export default function App() {
             South African Material Diversion &amp; Sustainability Report Generator. Designed for South African enterprise waste contractors, recyclers, and corporate ESG reporting.
           </p>
           <div className="flex items-center gap-4 text-[11px] font-mono flex-wrap">
-            <span className="whitespace-nowrap">DFFE NGGEF 0.960 tCO2e/MWh</span>
+            <span className="whitespace-nowrap">1,000 kg Metric Tonne</span>
             <span>·</span>
-            <span>IPCC 2006 Baseline</span>
+            <span className="whitespace-nowrap">DFFE NGGEF 0.960 / 0.931 tCO2e/MWh</span>
             <span>·</span>
-            <span>JSE Sustainability Guidance Aligned</span>
+            <span>WARM v16 &amp; DESNZ/DEFRA</span>
+            <span>·</span>
+            <span>NEM:WA &amp; Sec. 18 EPR Aligned</span>
           </div>
         </div>
       </footer>
