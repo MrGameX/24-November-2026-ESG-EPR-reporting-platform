@@ -1,7 +1,6 @@
 export type HazardousStreamPreset =
   | 'Contaminated Packaging'
   | 'Oily Rags & Absorbents'
-  | 'E-Waste / Hazardous Batteries'
   | 'Solvent & Chemical Containers'
   | 'Industrial Sludge'
   | 'Fluorescent Lamps / Mercury-Bearing'
@@ -13,7 +12,7 @@ export type SawicHazardousCode =
   | 'HW 01 (Waste Oils & Hydrocarbons)'
   | 'HW 02 (Solvents & Organic Chemicals)'
   | 'HW 03 (Contaminated Packaging & Absorbents)'
-  | 'HW 04 (Batteries & Hazardous WEEE)'
+  | 'HW 04 (Hazardous Dismantled Residues & Mercury Lamps — Non-WEEE)'
   | 'HW 05 (Industrial Sludges & Residues)'
   | 'HW 06 (Acids, Alkalis & Inorganic Chemicals)'
   | 'HW 07 (Healthcare / Infectious Risk Waste)'
@@ -69,6 +68,8 @@ export interface HazardousWasteEntry {
   fileSize?: string;
   fileDataUrl?: string;
   uploadTimestamp?: string;
+  sourceWeeeBatchId?: string;
+  sourceWeeeBatchRef?: string;
 }
 
 export interface HazardousPresetMeta {
@@ -99,14 +100,6 @@ export const HAZARDOUS_STREAM_PRESETS: Record<
     modeledBasisNote:
       'Modeled estimate per metric tonne (1,000 kg): cement-kiln co-processing thermal substitution vs. virgin coal baseline (DFFE NGGEF 2024: 0.960 / 2022: 0.931 tCO2e/MWh).',
   },
-  'E-Waste / Hazardous Batteries': {
-    defaultSawicCode: 'HW 04 (Batteries & Hazardous WEEE)',
-    defaultDensityKgPerLitre: 1.85,
-    modeledRecoveryCo2eKgPerTon: 2400,
-    modeledRecoveryEnergyKwhPerTon: 3600,
-    modeledBasisNote:
-      'Modeled estimate per metric tonne (1,000 kg): eWASA / ERA SA / UNEP hazardous WEEE & lead-acid/lithium metal recovery lifecycle factor.',
-  },
   'Solvent & Chemical Containers': {
     defaultSawicCode: 'HW 02 (Solvents & Organic Chemicals)',
     defaultDensityKgPerLitre: 0.85,
@@ -124,7 +117,7 @@ export const HAZARDOUS_STREAM_PRESETS: Record<
       'Modeled estimate: dewatering/co-processing stabilization vs. untreated anaerobic methane generation.',
   },
   'Fluorescent Lamps / Mercury-Bearing': {
-    defaultSawicCode: 'HW 04 (Batteries & Hazardous WEEE)',
+    defaultSawicCode: 'HW 04 (Hazardous Dismantled Residues & Mercury Lamps — Non-WEEE)',
     defaultDensityKgPerLitre: 0.55,
     modeledRecoveryCo2eKgPerTon: 650,
     modeledRecoveryEnergyKwhPerTon: 1200,

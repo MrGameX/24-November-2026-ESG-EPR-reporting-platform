@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 
 interface PilotBannerProps {
-  activePortal?: 'general' | 'hazardous' | 'faq';
+  activePortal?: 'general' | 'hazardous' | 'weee' | 'epr_exposure' | 'faq';
   onLoadSample: () => void;
   onLoadSmallClientSample?: () => void;
   onLoadBenchmark1000t?: () => void;
@@ -50,20 +50,26 @@ export const PilotBanner: React.FC<PilotBannerProps> = ({
   }, []);
 
   const isHazardousPortal = activePortal === 'hazardous';
+  const isWeeePortal = activePortal === 'weee';
 
   return (
     <div className="no-print bg-[#0F172A] text-slate-100 border-b border-slate-800 shadow-sm">
       <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col md:flex-row items-center justify-between gap-3">
         {/* Banner Text */}
-        <div className="flex items-center gap-3">
-          <span className="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold tracking-wider uppercase whitespace-nowrap shrink-0">
-            SA ESG Reporting
-          </span>
-          <p className="text-xs sm:text-sm text-slate-300 font-medium leading-tight">
-            <span className="text-white font-semibold">
-              South African Material Diversion &amp; Sustainability Portal
-            </span>{' '}
-            — Enter waste logs in 3 clear steps to preview and download a client-ready A4 PDF.
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold tracking-wider uppercase whitespace-nowrap shrink-0">
+              SA ESG Reporting
+            </span>
+            <p className="text-xs sm:text-sm text-slate-300 font-medium leading-tight">
+              <span className="text-white font-semibold">
+                RecyTrack — South African Material Diversion &amp; Sustainability Portal
+              </span>{' '}
+              — Enter waste logs in 3 clear steps to preview and download a client-ready A4 PDF.
+            </p>
+          </div>
+          <p className="text-[11px] text-emerald-300/95 font-semibold tracking-wide">
+            Created by Haibo Phanda (NPO 319-995)
           </p>
         </div>
 
@@ -73,6 +79,13 @@ export const PilotBanner: React.FC<PilotBannerProps> = ({
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-semibold whitespace-nowrap">
               <ShieldAlert className="w-3.5 h-3.5" />
               <span>Isolated Hazardous Portal · Separate Zero-Login Ledger</span>
+            </span>
+          </div>
+        ) : isWeeePortal ? (
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-semibold whitespace-nowrap">
+              <ShieldAlert className="w-3.5 h-3.5" />
+              <span>Standalone E-Waste (WEEE) Portal · GW18 / HW19 &amp; Sec. 18 GN R.1185</span>
             </span>
           </div>
         ) : (

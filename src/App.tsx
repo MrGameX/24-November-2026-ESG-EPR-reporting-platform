@@ -5,16 +5,25 @@ import { ReportPreview } from './components/ReportPreview';
 import { SharePdfModal } from './components/SharePdfModal';
 import { FaqMethodologySection } from './components/FaqMethodologySection';
 import { HazardousPortal } from './components/HazardousPortal';
+import { WeeePortal } from './components/WeeePortal';
 import { SmartDocumentScanner } from './components/SmartDocumentScanner';
 import { AuditEvidenceLedger } from './components/AuditEvidenceLedger';
 import { EprRiskExposurePortal } from './components/EprRiskExposurePortal';
 import { ReportParties, MaterialEntry } from './types/report';
 import { HazardousWasteEntry } from './types/hazardous';
+import { WeeeBatchEntry, WeeeSizePomRow } from './types/weee';
 import { EprExposureTabSnapshot } from './types/eprExposure';
 import {
+  calculateEprExposureSummary,
   createEmptyEprExposureSnapshot,
   createSampleSaEprSnapshot,
 } from './utils/eprExposureCalculator';
+import {
+  calculateWeeeSummary,
+  createBlankWeeeBatchEntry,
+  createDefaultWeeeSizePomRows,
+  createSampleWeeeDemoData,
+} from './utils/weeeCalculator';
 import {
   AuditEvidenceRecord,
   ExtractedDocumentPayload,
@@ -49,9 +58,10 @@ import {
   Recycle,
   ShieldAlert,
   TrendingUp,
+  Cpu,
 } from 'lucide-react';
 
-type ActivePortal = 'general' | 'hazardous' | 'epr_exposure' | 'faq';
+type ActivePortal = 'general' | 'hazardous' | 'weee' | 'epr_exposure' | 'faq';
 
 export default function App() {
   const [activePortal, setActivePortal] = useState<ActivePortal>('general');
@@ -66,14 +76,26 @@ export default function App() {
   const [hazEntries, setHazEntries] = useState<HazardousWasteEntry[]>(() => [
     createBlankHazardousEntry(),
   ]);
+  const [weeeParties, setWeeeParties] = useState<ReportParties>(() => ({
+    ...EMPTY_PARTIES,
+    reportDate: new Date().toISOString().split('T')[0],
+  }));
+  const [weeeBatches, setWeeeBatches] = useState<WeeeBatchEntry[]>(() => [
+    createBlankWeeeBatchEntry(),
+  ]);
+  const [weeeSizePomRows, setWeeeSizePomRows] = useState<WeeeSizePomRow[]>(() =>
+    createDefaultWeeeSizePomRows()
+  );
   const [viewMode, setViewMode] = useState<'split' | 'form' | 'report'>('split');
 
-  // PDF Export & Share State (General & FAQ)
+  // PDF Export & Share State (General, FAQ, EPR, WEEE)
   const [isGeneratingPDF, setIsGeneratingPDF] = useState<boolean>(false);
   const [pdfProgressText, setPdfProgressText] = useState<string>('');
   const [generatedPdfUrl, setGeneratedPdfUrl] = useState<string | null>(null);
   const [generatedPdfName, setGeneratedPdfName] = useState<string>('');
-  const [shareDocType, setShareDocType] = useState<'report' | 'faq'>('report');
+  const [shareDocType, setShareDocType] = useState<
+    'report' | 'faq' | 'epr_exposure' | 'weee'
+  >('report');
   const [isShareModalOpen, setIsShareModalOpen] = useState<boolean>(false);
   const [formResetKey, setFormResetKey] = useState<number>(0);
 
@@ -195,6 +217,112 @@ export default function App() {
     });
     setHazEntries([createBlankHazardousEntry()]);
     setAuditLedger((prev) => prev.filter((r) => r.streamType !== 'HAZARDOUS'));
+  };
+
+  // Automatic Cross-Module Handover: route ONLY dismantled hazardous WEEE residue mass into Class A Hazardous Disposal (0% diversion credit)
+  const syncWeeeHazardousHandover = (nextBatches: WeeeBatchEntry[]) => {
+    setHazEntries((prevHaz) => {
+      const existingByBatchId = new Map<string, HazardousWasteEntry>();
+      const nonWeeeRows: HazardousWasteEntry[] = [];
+
+      for (const h of prevHaz) {
+        if (h.sourceWeeeBatchId) {
+          existingByBatchId.set(h.sourceWeeeBatchId, h);
+        } else {
+          nonWeeeRows.push(h);
+        }
+      }
+
+      const handoverRows: HazardousWasteEntry[] = nextBatches
+        .filter((b) => (Number(b.hazardousFractionKg) || 0) > 0)
+        .map((b) => {
+          const prevAuto = existingByBatchId.get(b.id);
+          const batchLabel = b.batchRef.trim() || b.sawicCode.split(' ')[0];
+          const manifestTrimmed = b.hazardousManifestRef.trim();
+          const facilityTrimmed = b.hazardousFacility.trim();
+
+          return {
+            id: prevAuto?.id || `haz-weee-handover-${b.id}`,
+            sourceWeeeBatchId: b.id,
+            sourceWeeeBatchRef: batchLabel,
+            presetCategory: 'Other Controlled / Hazardous Stream',
+            streamDescription:
+              b.hazardousFractionNotes.trim() ||
+              `Dismantled Hazardous WEEE Fraction (${batchLabel})`,
+            sawicCode:
+              'HW 04 (Hazardous Dismantled Residues & Mercury Lamps — Non-WEEE)',
+            hazardRating: 'Hazard Rating 2 (High Hazard)',
+            landfillType: 'Type 1 (High Hazard — Class A Containment)',
+            quantity: Math.max(0, Number(b.hazardousFractionKg) || 0),
+            unit: 'kg',
+            densityKgPerLitre: 1.0,
+            nonRecoveredResidueKg: 0,
+            treatmentRoute: 'Licensed Hazardous Landfill Disposal',
+            weighbridgeTicketNo:
+              b.weighbridgeTicketNo.trim() || prevAuto?.weighbridgeTicketNo || '',
+            transporterRef:
+              b.receivingFacility.trim()
+                ? `WEEE Dismantler -> Class A Carrier`
+                : prevAuto?.transporterRef || '',
+            receivingFacility:
+              facilityTrimmed || prevAuto?.receivingFacility || '',
+            certificateStatus: manifestTrimmed
+              ? 'Hazardous Waste Manifest Logged'
+              : prevAuto?.certificateStatus || 'Pending Verification / Not Provided',
+            certificateRef: manifestTrimmed || prevAuto?.certificateRef || '',
+            fileName: prevAuto?.fileName,
+            fileSize: prevAuto?.fileSize,
+            fileDataUrl: prevAuto?.fileDataUrl,
+            uploadTimestamp: prevAuto?.uploadTimestamp,
+          };
+        });
+
+      const isSingleUntouchedBlank = (row: HazardousWasteEntry) =>
+        (Number(row.quantity) || 0) === 0 &&
+        !row.streamDescription.trim() &&
+        !row.weighbridgeTicketNo.trim() &&
+        !row.receivingFacility.trim() &&
+        !row.fileName;
+
+      const keptNonWeee =
+        handoverRows.length > 0
+          ? nonWeeeRows.filter((row, idx, arr) => !(arr.length === 1 && isSingleUntouchedBlank(row)))
+          : nonWeeeRows;
+
+      const combined = [...keptNonWeee, ...handoverRows];
+      return combined.length > 0 ? combined : [createBlankHazardousEntry()];
+    });
+  };
+
+  const handleWeeePartiesChange = (updates: Partial<ReportParties>) => {
+    setWeeeParties((prev) => ({ ...prev, ...updates }));
+  };
+
+  const handleWeeeBatchesChange = (nextBatches: WeeeBatchEntry[]) => {
+    setWeeeBatches(nextBatches);
+    syncWeeeHazardousHandover(nextBatches);
+  };
+
+  const handleLoadWeeeSample = () => {
+    const sample = createSampleWeeeDemoData();
+    setWeeeParties({
+      ...SAMPLE_PARTIES,
+      reportReference: `WEEE-RPT-2026-Q3-${Math.floor(1000 + Math.random() * 9000)}`,
+    });
+    setWeeeBatches(sample.batches);
+    setWeeeSizePomRows(sample.sizePomRows);
+    syncWeeeHazardousHandover(sample.batches);
+  };
+
+  const handleResetWeeeBlank = () => {
+    const blankBatches = [createBlankWeeeBatchEntry()];
+    setWeeeParties({
+      ...EMPTY_PARTIES,
+      reportDate: new Date().toISOString().split('T')[0],
+    });
+    setWeeeBatches(blankBatches);
+    setWeeeSizePomRows(createDefaultWeeeSizePomRows());
+    syncWeeeHazardousHandover(blankBatches);
   };
 
   const handleAutoRouteStream = (targetStream: ScanStreamType, notice: string) => {
@@ -338,7 +466,7 @@ export default function App() {
   const handleExportFaqPDF = async () => {
     setIsGeneratingPDF(true);
     setPdfProgressText('Compiling FAQ & Methodology PDF...');
-    const fileName = 'SA_Recycling_Methodology_and_Auditor_FAQ.pdf';
+    const fileName = 'RecyTrack_Methodology_and_Auditor_FAQ.pdf';
 
     try {
       const { url } = await generateAndDownloadPDF({
@@ -359,9 +487,77 @@ export default function App() {
     }
   };
 
+  const handleExportEprPDF = async () => {
+    setIsGeneratingPDF(true);
+    setPdfProgressText('Rendering EPR & Risk Exposure A4 pages...');
+
+    const clientSanitized = (parties.corporateClient || 'Client')
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, '_');
+    const periodSanitized = (parties.reportingPeriod || 'Period')
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, '_');
+    const fileName = `${clientSanitized}_EPR_and_Risk_Exposure_${periodSanitized}.pdf`;
+
+    try {
+      const { url } = await generateAndDownloadPDF({
+        elementId: 'printable-epr-exposure',
+        fileName,
+        onProgress: (text) => setPdfProgressText(text),
+      });
+      setGeneratedPdfUrl(url);
+      setGeneratedPdfName(fileName);
+      setShareDocType('epr_exposure');
+      setIsShareModalOpen(true);
+    } catch (err) {
+      console.error('EPR Exposure PDF export failed, using browser print fallback:', err);
+      window.print();
+    } finally {
+      setIsGeneratingPDF(false);
+      setPdfProgressText('');
+    }
+  };
+
+  const handleExportWeeePDF = async () => {
+    setIsGeneratingPDF(true);
+    setPdfProgressText('Rendering E-Waste (WEEE) A4 pages...');
+
+    const clientSanitized = (weeeParties.corporateClient || 'Client')
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, '_');
+    const periodSanitized = (weeeParties.reportingPeriod || 'Period')
+      .trim()
+      .replace(/[^a-zA-Z0-9_-]/g, '_');
+    const fileName = `${clientSanitized}_WEEE_DePollution_Report_${periodSanitized}.pdf`;
+
+    try {
+      const { url } = await generateAndDownloadPDF({
+        elementId: 'printable-weee-report',
+        fileName,
+        onProgress: (text) => setPdfProgressText(text),
+      });
+      setGeneratedPdfUrl(url);
+      setGeneratedPdfName(fileName);
+      setShareDocType('weee');
+      setIsShareModalOpen(true);
+    } catch (err) {
+      console.error('WEEE PDF export failed, using browser print fallback:', err);
+      window.print();
+    } finally {
+      setIsGeneratingPDF(false);
+      setPdfProgressText('');
+    }
+  };
+
   const handleBannerExportPDF = () => {
     if (activePortal === 'faq') {
       return handleExportFaqPDF();
+    }
+    if (activePortal === 'epr_exposure') {
+      return handleExportEprPDF();
+    }
+    if (activePortal === 'weee') {
+      return handleExportWeeePDF();
     }
     return handleExportReportPDF();
   };
@@ -427,7 +623,7 @@ export default function App() {
       {/* 1. UNIFIED RESPONSIVE HEADER */}
       <div className="no-print lg:sticky lg:top-0 lg:z-40">
         <PilotBanner
-          activePortal={activePortal === 'epr_exposure' ? 'general' : activePortal}
+          activePortal={activePortal}
           onLoadSample={handleLoadSample}
           onLoadSmallClientSample={handleLoadSmallClientSample}
           onLoadBenchmark1000t={handleLoadBenchmark1000t}
@@ -450,26 +646,26 @@ export default function App() {
             </div>
             <div className="min-w-0">
               <h1 className="text-sm font-bold text-slate-900 leading-tight truncate">
-                South African Material Diversion &amp; Sustainability Report Generator
+                RecyTrack — South African Material Diversion &amp; Sustainability Report Generator
               </h1>
               <p className="text-[11px] text-slate-500 truncate">
-                SAWIC &amp; EPR General Reporting · Separate Switchable Hazardous Portal · Zero-Login Client Workspace
+                SAWIC &amp; EPR General Reporting · Separate Switchable Hazardous &amp; WEEE Portals · Zero-Login Client Workspace
               </p>
             </div>
           </div>
 
-          {/* Landing 4-Tab Switcher */}
+          {/* Landing 5-Tab Switcher */}
           <div
             role="tablist"
             aria-label="Workspace Portals"
-            className="grid grid-cols-2 sm:flex sm:items-center gap-1 bg-slate-100 p-1 rounded-xl text-[11px] sm:text-xs font-semibold w-full md:w-auto shrink-0"
+            className="grid grid-cols-2 sm:flex sm:flex-wrap lg:flex-nowrap sm:items-center gap-1 bg-slate-100 p-1 rounded-xl text-[11px] sm:text-xs font-semibold w-full md:w-auto shrink-0"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activePortal === 'general'}
               onClick={() => setActivePortal('general')}
-              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap min-w-0 ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap min-w-0 ${
                 activePortal === 'general'
                   ? 'bg-emerald-700 text-white shadow-xs'
                   : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
@@ -484,7 +680,7 @@ export default function App() {
               role="tab"
               aria-selected={activePortal === 'hazardous'}
               onClick={() => setActivePortal('hazardous')}
-              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap min-w-0 ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap min-w-0 ${
                 activePortal === 'hazardous'
                   ? 'bg-amber-700 text-white shadow-xs'
                   : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
@@ -497,9 +693,24 @@ export default function App() {
             <button
               type="button"
               role="tab"
+              aria-selected={activePortal === 'weee'}
+              onClick={() => setActivePortal('weee')}
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap min-w-0 ${
+                activePortal === 'weee'
+                  ? 'bg-emerald-800 text-white shadow-xs'
+                  : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
+              }`}
+            >
+              <Cpu className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">E-Waste (WEEE)</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
               aria-selected={activePortal === 'epr_exposure'}
               onClick={() => setActivePortal('epr_exposure')}
-              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap min-w-0 ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap min-w-0 ${
                 activePortal === 'epr_exposure'
                   ? 'bg-[#0F172A] text-white shadow-xs'
                   : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
@@ -514,7 +725,7 @@ export default function App() {
               role="tab"
               aria-selected={activePortal === 'faq'}
               onClick={() => setActivePortal('faq')}
-              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap min-w-0 ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap min-w-0 ${
                 activePortal === 'faq'
                   ? 'bg-slate-900 text-white shadow-xs'
                   : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
@@ -536,6 +747,21 @@ export default function App() {
             pdfProgressText={pdfProgressText}
             onBackToWorkspace={() => setActivePortal('general')}
           />
+        ) : activePortal === 'weee' ? (
+          <WeeePortal
+            parties={weeeParties}
+            batches={weeeBatches}
+            sizePomRows={weeeSizePomRows}
+            onPartiesChange={handleWeeePartiesChange}
+            onBatchesChange={handleWeeeBatchesChange}
+            onSizePomChange={setWeeeSizePomRows}
+            onLoadSample={handleLoadWeeeSample}
+            onResetBlank={handleResetWeeeBlank}
+            onExportPDF={handleExportWeeePDF}
+            isGeneratingPDF={isGeneratingPDF}
+            pdfProgressText={pdfProgressText}
+            onNavigateToHazardous={() => setActivePortal('hazardous')}
+          />
         ) : activePortal === 'epr_exposure' ? (
           <EprRiskExposurePortal
             readOnlyEntries={entries}
@@ -551,6 +777,9 @@ export default function App() {
             onRedo={handleRedoEprTab}
             onLoadSampleSaDemo={handleLoadSampleSaEprDemo}
             onClearTabInputsOnly={handleClearEprTabOnly}
+            onExportPDF={handleExportEprPDF}
+            isGeneratingPDF={isGeneratingPDF}
+            pdfProgressText={pdfProgressText}
           />
         ) : activePortal === 'hazardous' ? (
           <HazardousPortal
@@ -560,6 +789,7 @@ export default function App() {
             onEntriesChange={setHazEntries}
             onResetBlank={handleResetHazBlank}
             onLoadSample={handleLoadHazSample}
+            onNavigateToWeee={() => setActivePortal('weee')}
             scannerSlot={
               <SmartDocumentScanner
                 activeStreamMode="HAZARDOUS"
@@ -697,6 +927,8 @@ export default function App() {
                   onExportPDF={handleExportReportPDF}
                   isGeneratingPDF={isGeneratingPDF}
                   pdfProgressText={pdfProgressText}
+                  readOnlyEprSnapshot={eprTabHistory.snapshot}
+                  readOnlyHazEntries={hazEntries}
                   auditLedgerSlot={
                     <AuditEvidenceLedger
                       records={auditLedger}
@@ -716,7 +948,7 @@ export default function App() {
       <footer className="no-print bg-white border-t border-slate-200 py-6 mt-12 text-xs text-slate-500">
         <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p>
-            South African Material Diversion &amp; Sustainability Report Generator. Designed for South African enterprise waste contractors, recyclers, and corporate ESG reporting.
+            RecyTrack — South African Material Diversion &amp; Sustainability Report Generator. Designed for South African enterprise waste contractors, recyclers, and corporate ESG reporting.
           </p>
           <div className="flex items-center gap-4 text-[11px] font-mono flex-wrap">
             <span className="whitespace-nowrap">1,000 kg Metric Tonne</span>
@@ -736,11 +968,48 @@ export default function App() {
         onClose={() => setIsShareModalOpen(false)}
         pdfUrl={generatedPdfUrl}
         fileName={generatedPdfName}
-        clientName={parties.corporateClient.trim() || 'Pending Verification / Not Provided'}
-        period={parties.reportingPeriod.trim() || 'Pending Verification / Not Provided'}
-        totalNetTons={summary.totalNetTons}
-        emissionsAvoided={summary.totalEmissionsAvoided}
+        clientName={
+          (shareDocType === 'weee'
+            ? weeeParties.corporateClient.trim()
+            : parties.corporateClient.trim()) || 'Pending Verification / Not Provided'
+        }
+        period={
+          (shareDocType === 'weee'
+            ? weeeParties.reportingPeriod.trim()
+            : parties.reportingPeriod.trim()) || 'Pending Verification / Not Provided'
+        }
+        totalNetTons={
+          shareDocType === 'weee'
+            ? calculateWeeeSummary(weeeBatches, weeeSizePomRows)
+                .totalCreditedDivertedTonnes
+            : summary.totalNetTons
+        }
+        emissionsAvoided={
+          shareDocType === 'weee'
+            ? calculateWeeeSummary(weeeBatches, weeeSizePomRows)
+                .totalCo2eAvoidedTonnes
+            : summary.totalEmissionsAvoided
+        }
         documentType={shareDocType}
+        eprMetrics={
+          shareDocType === 'epr_exposure'
+            ? (() => {
+                const eprSummary = calculateEprExposureSummary(
+                  eprTabHistory.snapshot,
+                  entries
+                );
+                return {
+                  placedOnMarketTons: eprSummary.totalPlacedOnMarketTons,
+                  effectiveDivertedTons: eprSummary.totalEffectiveDivertedTons,
+                  baseCombinedExposureZar: eprSummary.baseCombinedExposureZar,
+                  adjustedCombinedExposureZar:
+                    eprSummary.adjustedCombinedExposureZar,
+                  sensitivityPercent:
+                    eprTabHistory.snapshot.sensitivityPercent,
+                };
+              })()
+            : undefined
+        }
       />
     </div>
   );

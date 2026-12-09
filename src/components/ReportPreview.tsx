@@ -13,6 +13,21 @@ import {
 } from '../utils/reportCalculator';
 import { EsgEquivalenciesCard } from './EsgEquivalenciesCard';
 import { GeneralAnalyticsCharts } from './GeneralAnalyticsCharts';
+import { IfrsReadinessCard } from './IfrsReadinessCard';
+import { EprExposureTabSnapshot } from '../types/eprExposure';
+import { HazardousWasteEntry } from '../types/hazardous';
+import { WEEE_COMPONENT_FACTORS, WEEE_SIZE_CATEGORY_META } from '../types/weee';
+import {
+  calculateIfrsS2Readiness,
+  METHODOLOGY_VERSION_CONTROL_ROWS,
+} from '../utils/ifrsReadinessCalculator';
+import {
+  MeasuredPrimaryBadge,
+  ModeledEstimateBadge,
+  MethodologyVersionStampBanner,
+  FormalSourceCitationTable,
+  PlatformProtectionFooter,
+} from './EnterpriseGovernanceBlocks';
 import {
   formatTonnageKPI,
   formatCo2eKPI,
@@ -47,6 +62,8 @@ interface ReportPreviewProps {
   isGeneratingPDF?: boolean;
   pdfProgressText?: string;
   auditLedgerSlot?: React.ReactNode;
+  readOnlyEprSnapshot?: EprExposureTabSnapshot;
+  readOnlyHazEntries?: HazardousWasteEntry[];
 }
 
 export const ReportPreview: React.FC<ReportPreviewProps> = ({
@@ -57,6 +74,8 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
   isGeneratingPDF = false,
   pdfProgressText = '',
   auditLedgerSlot,
+  readOnlyEprSnapshot,
+  readOnlyHazEntries,
 }) => {
   const [copied, setCopied] = useState<boolean>(false);
   const [showVisualCharts, setShowVisualCharts] = useState<boolean>(true);
@@ -67,6 +86,12 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
   const grossKpi = formatTonnageKPI(summary.totalGrossTons);
   const netKpi = formatTonnageKPI(summary.totalNetTons);
   const co2Kpi = formatCo2eKPI(summary.totalEmissionsAvoided);
+  const ifrsReadiness = calculateIfrsS2Readiness({
+    parties,
+    summary,
+    eprSnapshot: readOnlyEprSnapshot,
+    hazardousEntries: readOnlyHazEntries,
+  });
 
   const handlePrint = () => {
     window.print();
@@ -87,8 +112,10 @@ Date Generated: ${parties.reportDate}
 AUDITABLE OPERATIONAL KPIS:
 - Gross Collected Weight: ${grossText}
 - Net Recycled Weight: ${netText}
-- Tier 1 Substantiation Score: ${summary.tier1Percentage.toFixed(1)}% (${summary.tier1Tons > 0 && summary.tier1Tons < 1 ? `${formatKgValue(summary.tier1Tons * 1000)} kg` : `${summary.tier1Tons.toFixed(2)} tons`} evidence-backed)
+- Tier 1 Substantiation Score: ${summary.tier1Percentage.toFixed(1)}% (${summary.tier1Tons > 0 && summary.tier1Tons < 1 ? `${formatKgValue(summary.tier1Tons * 1000)} kg` : `${summary.tier1Tons.toFixed(2)} tons`} evidence-backed · ${ifrsReadiness.confidenceLevel})
 - Indicative Scope 3 Emissions Avoided: ${co2Text}
+- Per-Tonne Executive Intensity: ${ifrsReadiness.perTonneIntensities.co2ePerTonne !== null ? `${ifrsReadiness.perTonneIntensities.co2ePerTonne.toFixed(2)} tCO2e/t` : '—'} | ${ifrsReadiness.perTonneIntensities.kwhPerTonne !== null ? `${Math.round(ifrsReadiness.perTonneIntensities.kwhPerTonne).toLocaleString()} kWh/t` : '—'} | ${ifrsReadiness.perTonneIntensities.litresPerTonne !== null ? `${Math.round(ifrsReadiness.perTonneIntensities.litresPerTonne).toLocaleString()} L/t` : '—'}
+- IFRS S2 Readiness Self-Check: ${ifrsReadiness.overallPercent}%
 - Grid Electricity Displaced: ${Math.round(summary.totalEnergySavedKwh).toLocaleString()} kWh (${summary.totalEnergySavedMwh.toFixed(summary.totalEnergySavedMwh > 0 && summary.totalEnergySavedMwh < 1 ? 3 : 1)} MWh)
 - Landfill Airspace Saved: ${formatAirspaceM3(summary.totalLandfillSpaceSavedM3)} m3
 
@@ -276,6 +303,8 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
               </span>
             </div>
           </div>
+
+          <MethodologyVersionStampBanner />
         </div>
 
         {/* ======================================================== */}
@@ -311,6 +340,7 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
               <span className="text-[10px] text-slate-500 mt-1 block break-words">
                 {grossKpi.subtext || 'Gross scaled tonnage'}
               </span>
+              <MeasuredPrimaryBadge className="mt-1.5" />
             </div>
 
             {/* KPI 2: Net Recycled Weight */}
@@ -325,6 +355,7 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
               <span className="text-[10px] text-emerald-700 font-medium mt-1 block break-words">
                 {netKpi.subtext ? `${netKpi.subtext} diverted` : 'Diverted from Landfill'}
               </span>
+              <MeasuredPrimaryBadge className="mt-1.5" />
             </div>
 
             {/* KPI 3: Tier 1 Substantiation Score */}
@@ -362,6 +393,7 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
                   'Average-Data Method'
                 )}
               </span>
+              <ModeledEstimateBadge className="mt-1.5" />
             </div>
 
             {/* KPI 5: Grid Electricity Displaced */}
@@ -391,6 +423,7 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
                   </span>
                 </>
               )}
+              <ModeledEstimateBadge className="mt-1.5" />
             </div>
 
             {/* KPI 6: Landfill Airspace Saved */}
@@ -405,6 +438,101 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
               <span className="text-[10px] text-slate-500 mt-1 block">
                 Landfill capacity saved
               </span>
+              <ModeledEstimateBadge className="mt-1.5" />
+            </div>
+          </div>
+
+          {/* Per-Tonne Executive Benchmarking & Data Confidence Strip */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                  Executive Benchmarking · Intensity Per Metric Tonne
+                </span>
+                <span className="text-[10px] font-mono text-slate-500">
+                  Site &amp; Regional Comparison
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-xs">
+                <div className="bg-white p-2.5 rounded-lg border border-slate-200/80">
+                  <span className="text-[10px] text-slate-500 block">
+                    tCO2e Avoided / t
+                  </span>
+                  <span className="font-mono font-extrabold text-emerald-800 tabular-nums text-sm">
+                    {ifrsReadiness.perTonneIntensities.co2ePerTonne !== null
+                      ? ifrsReadiness.perTonneIntensities.co2ePerTonne.toFixed(2)
+                      : '—'}
+                  </span>
+                </div>
+                <div className="bg-white p-2.5 rounded-lg border border-slate-200/80">
+                  <span className="text-[10px] text-slate-500 block">
+                    kWh Saved / t
+                  </span>
+                  <span className="font-mono font-extrabold text-slate-900 tabular-nums text-sm">
+                    {ifrsReadiness.perTonneIntensities.kwhPerTonne !== null
+                      ? Math.round(
+                          ifrsReadiness.perTonneIntensities.kwhPerTonne
+                        ).toLocaleString()
+                      : '—'}
+                  </span>
+                </div>
+                <div className="bg-white p-2.5 rounded-lg border border-slate-200/80">
+                  <span className="text-[10px] text-slate-500 block">
+                    Litres Saved / t
+                  </span>
+                  <span className="font-mono font-extrabold text-slate-900 tabular-nums text-sm">
+                    {ifrsReadiness.perTonneIntensities.litresPerTonne !== null
+                      ? Math.round(
+                          ifrsReadiness.perTonneIntensities.litresPerTonne
+                        ).toLocaleString()
+                      : '—'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                  Data Confidence &amp; Evidence Basis
+                </span>
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                    ifrsReadiness.confidenceLevel === 'High Substantiation'
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : ifrsReadiness.confidenceLevel === 'Moderate Substantiation'
+                      ? 'bg-amber-50 text-amber-900 border-amber-200'
+                      : 'bg-white text-slate-700 border-slate-200'
+                  }`}
+                >
+                  {ifrsReadiness.confidenceLevel}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-[11px]">
+                <div className="bg-white p-2.5 rounded-lg border border-slate-200/80">
+                  <span className="font-bold text-slate-900 block">
+                    Physical Mass Confidence
+                  </span>
+                  <span className="text-slate-600">
+                    <strong className="font-mono text-emerald-800">
+                      {summary.tier1Percentage.toFixed(0)}%
+                    </strong>{' '}
+                    Verified Scale/SDC ·{' '}
+                    <strong className="font-mono">
+                      {(100 - summary.tier1Percentage).toFixed(0)}%
+                    </strong>{' '}
+                    Self-Reported
+                  </span>
+                </div>
+                <div className="bg-white p-2.5 rounded-lg border border-slate-200/80">
+                  <span className="font-bold text-slate-900 block">
+                    CO2e / Energy / Water
+                  </span>
+                  <span className="text-slate-600">
+                    Modeled Indicative Estimate (1,000 kg Metric Tonne)
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -521,13 +649,14 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
         {/* SECTION 3 — SAWIC / EPR MATERIAL DIVERSION LEDGER        */}
         {/* ======================================================== */}
         <div className="space-y-3 avoid-break">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs font-bold uppercase tracking-widest text-slate-700">
               Section 3 — SAWIC / EPR Material Diversion Ledger
             </h2>
-            <span className="text-[11px] font-mono text-slate-500">
-              National Waste Categorisation
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <MeasuredPrimaryBadge />
+              <ModeledEstimateBadge />
+            </div>
           </div>
 
           <div className="overflow-x-auto border border-slate-200 rounded-xl">
@@ -702,6 +831,9 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
           })()}
         </div>
 
+        {/* IFRS S2 4-PILLAR READINESS SCORECARD */}
+        <IfrsReadinessCard result={ifrsReadiness} compact />
+
         {/* ======================================================== */}
         {/* SECTION 5 — DOCUMENTARY EVIDENCE INDEX & SIGN-OFF        */}
         {/* ======================================================== */}
@@ -837,7 +969,7 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
         {/* ======================================================== */}
         {showFormulaAppendix && (
           <div className="space-y-4 avoid-break border-t-2 border-slate-900 pt-6">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <h2 className="text-xs font-bold uppercase tracking-widest text-slate-800 flex items-center gap-1.5">
                 <Info className="w-3.5 h-3.5 text-slate-700" />
                 <span>Section 6 — Complete Reference & Formula Appendix (Anti-Challenge Shield)</span>
@@ -846,6 +978,8 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
                 Audit Transparency Documentation
               </span>
             </div>
+
+            <MethodologyVersionStampBanner />
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
               {/* Source 1: DFFE Grid */}
@@ -885,6 +1019,41 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
           <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
             <strong className="text-slate-900">South African Statutory &amp; PRO Audit Boundaries (NEM:WA Sec. 18 &amp; SAWIS):</strong>{' '}
             This document consolidates weighbridge tickets, manifests, and Safe Disposal Certificates (SDCs) to support client ESG reporting and PRO/EPR mass-balance preparation (Paper: Fibre Circle; PET: PETCO; Polyolefins: Polyco; Glass: TGRC; Metals: MetPac-SA; WEEE: eWASA; Organics: DFFE Organic Norms &amp; Standards). Obligated producers and large waste handlers must still submit official statutory returns directly via registered PROs and the DFFE SAWIS portal (GN R.625) with original weighbridge/sales records.
+          </div>
+
+          {/* Dedicated Methodology Version-Control Table */}
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-bold text-slate-700 block uppercase">
+              Methodology Version-Control Table (Auditor Reference)
+            </span>
+            <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+              <table className="w-full text-left text-[11px] border-collapse">
+                <thead className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th className="py-2 px-3">Methodology</th>
+                    <th className="py-2 px-3">Version</th>
+                    <th className="py-2 px-3">Effective Date</th>
+                    <th className="py-2 px-3">Applied Scope</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {METHODOLOGY_VERSION_CONTROL_ROWS.map((row) => (
+                    <tr key={row.methodology}>
+                      <td className="py-1.5 px-3 font-bold text-slate-900 whitespace-nowrap">
+                        {row.methodology}
+                      </td>
+                      <td className="py-1.5 px-3 font-mono text-[10px] text-slate-800">
+                        {row.version}
+                      </td>
+                      <td className="py-1.5 px-3 font-semibold text-emerald-800 whitespace-nowrap">
+                        {row.effectiveDate}
+                      </td>
+                      <td className="py-1.5 px-3 text-slate-600">{row.scope}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Exact Worked Formula Table */}
@@ -1003,6 +1172,74 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
               </table>
             </div>
           </div>
+
+          {/* WEEE Reference Appendix Table (Bulk Density, Component Yields & Embodied Carbon Multipliers) */}
+          <div className="space-y-2 pt-2">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <span className="text-[11px] font-bold text-slate-700 block uppercase">
+                E-Waste (WEEE) Calibration Reference — Bulk Density (0.15–0.35 t/m3), Component Yields &amp; DFFE/IPCC Multipliers
+              </span>
+              <span className="text-[10px] font-mono text-slate-500">
+                Standalone WEEE Portal (GW18 / HW19 · GN R.1185)
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+              {Object.values(WEEE_SIZE_CATEGORY_META).map((sz) => (
+                <div
+                  key={sz.label}
+                  className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2"
+                >
+                  <span className="font-semibold text-slate-800">{sz.shortLabel}</span>
+                  <span className="font-mono font-bold text-emerald-800">
+                    {sz.bulkDensityTonPerM3.toFixed(2)} t/m3
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+              <table className="w-full text-left text-[11px] border-collapse">
+                <thead className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th className="py-1.5 px-3">WEEE Component Fraction</th>
+                    <th className="py-1.5 px-3">Class</th>
+                    <th className="py-1.5 px-3 text-right">Typical Yield</th>
+                    <th className="py-1.5 px-3 text-right text-emerald-800">Factor (tCO2e/t)</th>
+                    <th className="py-1.5 px-3">Calibration Basis</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {WEEE_COMPONENT_FACTORS.map((f) => (
+                    <tr key={f.key}>
+                      <td className="py-1.5 px-3 font-semibold text-slate-900">{f.label}</td>
+                      <td className="py-1.5 px-3 text-slate-600">{f.group}</td>
+                      <td className="py-1.5 px-3 text-right font-mono">{f.typicalYieldRange}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-bold text-emerald-800">
+                        {f.co2ePerTonne.toFixed(2)}
+                      </td>
+                      <td className="py-1.5 px-3 text-slate-600">{f.basisNote}</td>
+                    </tr>
+                  ))}
+                  <tr className="bg-amber-50/40">
+                    <td className="py-1.5 px-3 font-semibold text-amber-950">
+                      Hazardous Class A Fraction &amp; Processing Fluff
+                    </td>
+                    <td className="py-1.5 px-3 text-amber-900">Hazardous / Residue</td>
+                    <td className="py-1.5 px-3 text-right font-mono">4%–17%</td>
+                    <td className="py-1.5 px-3 text-right font-mono font-bold text-amber-900">
+                      0.00 (0% Credit)
+                    </td>
+                    <td className="py-1.5 px-3 text-slate-600">
+                      Auto-routed to Class A Hazardous Disposal (NEM:WA GN R.634/R.635).
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <FormalSourceCitationTable className="pt-2" />
         </div>
         )}
 
@@ -1026,9 +1263,11 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
             </p>
           </div>
 
+          <PlatformProtectionFooter className="mt-3" />
+
           <div className="mt-3 flex items-center justify-between text-[10px] text-slate-400 font-mono">
             <span>
-              Material Diversion &amp; Sustainability Reporting
+              RecyTrack · Material Diversion &amp; Sustainability Reporting
               {parties.recyclerName.trim() ? ` · ${parties.recyclerName.trim()}` : ''}
             </span>
             <span>Executive Client Report</span>

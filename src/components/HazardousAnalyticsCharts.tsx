@@ -15,7 +15,7 @@ const ALL_SAWIC_HW_CODES: SawicHazardousCode[] = [
   'HW 01 (Waste Oils & Hydrocarbons)',
   'HW 02 (Solvents & Organic Chemicals)',
   'HW 03 (Contaminated Packaging & Absorbents)',
-  'HW 04 (Batteries & Hazardous WEEE)',
+  'HW 04 (Hazardous Dismantled Residues & Mercury Lamps — Non-WEEE)',
   'HW 05 (Industrial Sludges & Residues)',
   'HW 06 (Acids, Alkalis & Inorganic Chemicals)',
   'HW 07 (Healthcare / Infectious Risk Waste)',

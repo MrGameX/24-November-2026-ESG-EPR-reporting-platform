@@ -1,5 +1,14 @@
 import React from 'react';
 import { SA_CONVERSION_FACTORS, MaterialCategory } from '../types/report';
+import { WEEE_COMPONENT_FACTORS, WEEE_SIZE_CATEGORY_META } from '../types/weee';
+import { METHODOLOGY_VERSION_CONTROL_ROWS } from '../utils/ifrsReadinessCalculator';
+import {
+  MeasuredPrimaryBadge,
+  ModeledEstimateBadge,
+  MethodologyVersionStampBanner,
+  FormalSourceCitationTable,
+  PlatformProtectionFooter,
+} from './EnterpriseGovernanceBlocks';
 import {
   Download,
   Loader2,
@@ -100,18 +109,61 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
                 Methodology, Conversion Multipliers & Auditor FAQ
               </h1>
               <p className="text-xs text-slate-600 mt-1">
-                South African Recycling Sustainability &amp; Material Diversion Report Generator · Prepared for Clients, SA PROs (PETCO, Polyco, Fibre Circle, MetPac-SA, TGRC, eWASA, ROSE Foundation) &amp; External ESG Reviewers
+                RecyTrack · South African Material Diversion &amp; Sustainability Reporting · Prepared for Clients, SA PROs (PETCO, Polyco, Fibre Circle, MetPac-SA, TGRC, eWASA, ROSE Foundation) &amp; External ESG Reviewers
               </p>
             </div>
             <div className="text-left sm:text-right shrink-0 text-xs font-mono text-slate-500">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#0F172A] text-white font-sans mb-1.5">
                 <span className="text-[10px] font-extrabold text-emerald-400">SA</span>
-                <span className="text-[11px] font-bold">ESG Reporting</span>
+                <span className="text-[11px] font-bold">RecyTrack · ESG Reporting</span>
               </div>
               <span className="block font-bold text-slate-900">DFFE NGGEF 0.960 / 0.931</span>
               <span className="block">WARM v16 · DESNZ/DEFRA · IPCC 2006</span>
               <span className="block">NEM:WA · Sec. 18 EPR · SAWIS</span>
             </div>
+          </div>
+          <MethodologyVersionStampBanner className="mt-1" />
+        </div>
+
+        {/* DEDICATED METHODOLOGY VERSION-CONTROL TABLE */}
+        <div className="space-y-3 avoid-break">
+          <div className="flex items-center justify-between gap-2 flex-wrap border-b border-slate-200 pb-2">
+            <h2 className="text-xs font-bold uppercase tracking-widest text-slate-700 flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-emerald-700" />
+              <span>Methodology &amp; Regulatory Version-Control Register</span>
+            </h2>
+            <span className="text-[10px] font-mono text-slate-500">
+              Audit Baseline Verification
+            </span>
+          </div>
+
+          <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                <tr>
+                  <th className="py-2.5 px-3">Methodology</th>
+                  <th className="py-2.5 px-3">Version</th>
+                  <th className="py-2.5 px-3">Effective Date</th>
+                  <th className="py-2.5 px-3">Applied Scope</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-800">
+                {METHODOLOGY_VERSION_CONTROL_ROWS.map((row) => (
+                  <tr key={row.methodology}>
+                    <td className="py-2 px-3 font-bold text-slate-900 whitespace-nowrap">
+                      {row.methodology}
+                    </td>
+                    <td className="py-2 px-3 font-mono text-[11px] text-slate-800">
+                      {row.version}
+                    </td>
+                    <td className="py-2 px-3 font-semibold text-emerald-800 whitespace-nowrap">
+                      {row.effectiveDate}
+                    </td>
+                    <td className="py-2 px-3 text-slate-600">{row.scope}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -120,7 +172,7 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
           <div className="flex items-center gap-2 border-b border-slate-200 pb-2 avoid-break">
             <BookOpen className="w-4 h-4 text-emerald-700" />
             <h2 className="text-xs font-bold uppercase tracking-widest text-slate-700">
-              Part 1 — Core Methodology, SA Regulatory &amp; PRO Audit FAQ (Q1–Q12)
+              Part 1 — Core Methodology, SA Regulatory &amp; PRO Audit FAQ (Q1–Q16)
             </h2>
           </div>
 
@@ -266,6 +318,9 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
                   Automatically flags entries marked as <span className="font-mono">None / Self-Reported</span> or lacking both a reference number and an uploaded file. The Executive Summary displays the <strong>Tier 1 Evidence Score (%)</strong> (<code className="font-mono">Tier 1 Net Tons / Total Net Tons</code>).
                 </p>
               </div>
+            </div>
+            <div className="bg-white p-3 rounded-xl border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
+              <strong className="text-slate-900">Data Confidence Indicators:</strong> Reports classify mass weights by substantiation level (<strong>High Substantiation</strong> ≥80% Tier 1; <strong>Moderate</strong> 40–79%; <strong>Preliminary</strong> &lt;40%), while Scope 3 CO2e, kWh, water, and tree metrics are explicitly labeled as <strong>Modeled Lifecycle Estimates</strong> (calculated per 1,000 kg metric tonne alongside per-tonne intensity benchmarks: <span className="font-mono">tCO2e/t</span>, <span className="font-mono">kWh/t</span>, <span className="font-mono">L/t</span>).
             </div>
           </div>
 
@@ -417,10 +472,59 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
           {/* Q12: POPIA, International Compatibility & Non-Affiliation */}
           <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-2.5 avoid-break">
             <h3 className="text-sm font-bold text-slate-950">
-              Q12: How are client privacy (POPIA), international ESG standards, and official non-affiliation handled?
+              Q12: How are client privacy (POPIA), IFRS S2 4-pillar readiness, international standards, and non-affiliation handled?
             </h3>
             <p className="text-xs text-slate-700 leading-relaxed">
-              This platform operates as a <strong>zero-login client workspace</strong> processing operational weighbridge tickets, site names, and documentary scans strictly within the user&apos;s session—no personal ID numbers or bank accounts of informal reclaimers are collected (supporting <strong>POPIA</strong> data-minimization principles). While calibrated primarily for the <strong>South African market</strong>, all mass-balance and GHG Protocol Scope 3 Category 5 outputs remain compatible with international frameworks (<strong>ISO 14064-1</strong>, <strong>GRI 306</strong>, and <strong>IFRS S1/S2</strong>). The platform is an independent reporting aid and is <strong>not officially affiliated with, endorsed by, or licensed by DFFE, SAWIC/SAWIS, UK DESNZ/DEFRA, US EPA, SANAS, or any South African PRO</strong>.
+              This platform operates as a <strong>zero-login client workspace</strong> processing operational weighbridge tickets, site names, and documentary scans strictly within the user&apos;s session—no personal ID numbers or bank accounts of informal reclaimers are collected (supporting <strong>POPIA</strong> data-minimization principles). While calibrated primarily for the <strong>South African market</strong>, all mass-balance and GHG Protocol Scope 3 Category 5 outputs remain compatible with international frameworks (<strong>ISO 14064-1</strong>, <strong>GRI 306</strong>, and <strong>IFRS S1/S2</strong>).
+            </p>
+            <div className="bg-white p-3 rounded-xl border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
+              <strong className="text-slate-900">Indicative IFRS S2 Readiness Score (0%–100%):</strong> Evaluates four equal-weighted pillars dynamically from active session inputs—<strong>Governance</strong> (25%: client/recycler parties, reference #, operations sign-off, ≥50% Tier 1 proof), <strong>Risk Management</strong> (25%: physical climate/supply disruptions &amp; PRO tariff stress modeling), <strong>Metrics</strong> (25%: active metric tonnes, Scope 3 intensity/t &amp; ≥50% Tier 1 proof), and <strong>Targets</strong> (25%: Placed on Market &amp; Section 18 recovery Target % configured)—strictly as an internal disclosure-readiness indicator, not formal assurance. The platform is an independent reporting aid and is <strong>not officially affiliated with, endorsed by, or licensed by DFFE, SAWIC/SAWIS, UK DESNZ/DEFRA, US EPA, SANAS, or any South African PRO</strong>.
+            </div>
+          </div>
+
+          {/* Q13: Standalone WEEE De-Pollution Gate & Battery/Lighting Decoupling */}
+          <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-2.5 avoid-break">
+            <h3 className="text-sm font-bold text-slate-950">
+              Q13: Why does the standalone E-Waste (WEEE) module separate De-Polluted GW18 (GW1801–GW1804) from Hazardous HW19, and deduct Portable Batteries and Lighting before calculating PRO targets?
+            </h3>
+            <p className="text-xs text-slate-700 leading-relaxed">
+              Under South Africa&apos;s <strong>NEM:WA Waste Classification and Management Regulations (GN R.634 &amp; GN R.635)</strong>, unstripped whole electronics (<span className="font-mono">HW19</span>) containing lithium-ion or lead-acid batteries, mercury backlights/lamps, CRT leaded glass, PCB capacitors, or BFR plastics are landfill-prohibited and receive strictly <strong>0% landfill diversion credit</strong> and <strong>0 tCO2e credit</strong> until physically de-polluted, reclassified to <span className="font-mono">GW18</span>, and backed by calibrated weighbridge and beneficiation/safe disposal certificates. Furthermore, because <strong>Portable Batteries</strong> and <strong>Fluorescent/LED Lighting</strong> fall under separate Section 18 EPR Notices, deducting their extracted mass from parent <span className="font-mono">GW18</span>/<span className="font-mono">HW19</span> batches ensures <strong>GN R.1185</strong> EEE equipment-size targets (Small &lt; 50 cm, Medium 50–100 cm, Large &gt; 100 cm) reconcile without double-counting, while separated hazardous residues auto-route to the Hazardous Waste Portal (Class A disposal, 0% diversion credit).
+            </p>
+          </div>
+
+          {/* Q14: WEEE Bulk Densities & Component Embodied Carbon */}
+          <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-2.5 avoid-break">
+            <h3 className="text-sm font-bold text-slate-950">
+              Q14: How are WEEE landfill airspace savings (0.15–0.35 t/m3) and component-level embodied-carbon offsets calculated for South Africa?
+            </h3>
+            <p className="text-xs text-slate-700 leading-relaxed">
+              Because discarded electrical equipment occupies substantial landfill volume relative to mass, airspace avoidance is calibrated by equipment size: <strong>Small Equipment (&lt; 50 cm) = 0.35 t/m3</strong>, <strong>Medium Equipment (50–100 cm) = 0.25 t/m3</strong>, and <strong>Large Equipment (&gt; 100 cm) = 0.15 t/m3</strong> (<span className="font-mono">Airspace m3 = Credited De-Polluted Tonnes ÷ Bulk Density</span>). Component-level embodied-carbon avoidance (<strong>DFFE 2024 NGGEF 0.960 tCO2e/MWh</strong>, <strong>IPCC 2006</strong>, <strong>WARM v16 metric-adjusted</strong> &amp; <strong>UNEP/eWASA</strong> primary metal displacement) is applied exclusively to verified de-polluted <span className="font-mono">GW18</span> outputs—including Ferrous Steel (1.80 tCO2e/t), Copper (4.20 tCO2e/t), Aluminium (9.20 tCO2e/t), Precious-Metal PCBs (16.50 tCO2e/t), ABS (2.35 tCO2e/t), HIPS (2.10 tCO2e/t), and PC/Clean Glass (1.45 tCO2e/t)—with 0.00 tCO2e/t assigned to Class A hazardous residues and processing fluff.
+            </p>
+          </div>
+
+          {/* Q15: Tier 1 Measured Data vs Tier 2 Modeled Estimates */}
+          <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-2.5 avoid-break">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-slate-950">
+                Q15: How does RecyTrack separate Tier 1 Primary Measured Data from Tier 2 Modeled Environmental Estimates?
+              </h3>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <MeasuredPrimaryBadge />
+                <ModeledEstimateBadge />
+              </div>
+            </div>
+            <p className="text-xs text-slate-700 leading-relaxed">
+              To eliminate confusion during third-party assurance (ISO 14064-1, GRI 306, IFRS S1/S2), RecyTrack visually tags every output KPI across all reports into two distinct disclosure tiers: <strong>Tier 1: Primary Measured Data</strong> applies strictly to physical mass tonnage figures (kg and metric tonnes) anchored to verified weighbridge slips, collection manifests, Safe Disposal Certificates (SDCs), and recycler certificates. <strong>Tier 2: Modeled Estimate (DFFE / IPCC Factors)</strong> applies to downstream environmental conversions—specifically Saved Landfill Airspace (m3) and GHG / Carbon Offset (tCO2e) figures, plus energy/water equivalencies—derived by multiplying Tier 1 mass against published DFFE, IPCC (2006 &amp; 2019 Refinement), CSIR/Municipal compaction, and EPA WARM v16 metric-adjusted factors.
+            </p>
+          </div>
+
+          {/* Q16: Methodology Version IDs & Year-over-Year Audit Reproducibility */}
+          <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-2.5 avoid-break">
+            <h3 className="text-sm font-bold text-slate-950">
+              Q16: How do Methodology Version IDs (v1.2) lock conversion factors per reporting period for year-over-year audit reproducibility?
+            </h3>
+            <p className="text-xs text-slate-700 leading-relaxed">
+              Every generated report header and Reference &amp; Methodology Appendix is stamped with a fixed <strong>Methodology Version ID</strong> (<span className="font-mono font-semibold">Methodology Version: v1.2 (Effective: December 2026) | Governed by Annual DFFE Gazette Factor Review Cycle</span>). Conversion constants—including DFFE Grid Emission Factors, IPCC/WARM emission factors, bulk compaction densities, and Section 18 EPR notice thresholds—are pinned to that named release rather than silently overwritten mid-year. If DFFE updates national grid intensity or gazetted EPR rules in a future annual review cycle, a new version ID (e.g., v1.3) is issued, preserving exact mathematical reproducibility whenever auditors re-verify prior-period PDF filings year-over-year.
             </p>
           </div>
         </div>
@@ -548,10 +652,83 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
               </tfoot>
             </table>
           </div>
+
+          {/* WEEE Reference Appendix: Bulk Densities, Recovery Yields & DFFE/IPCC Multipliers */}
+          <div className="space-y-3 pt-4 avoid-break">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
+                E-Waste (WEEE) Calibration Appendix — Bulk Density (0.15–0.35 t/m3), Component Yields &amp; DFFE/IPCC Multipliers
+              </span>
+              <span className="text-[10px] font-mono text-slate-500">
+                SAWIC GW18 / HW19 · GN R.1185 &amp; GN R.634/R.635
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+              {Object.values(WEEE_SIZE_CATEGORY_META).map((sz) => (
+                <div
+                  key={sz.label}
+                  className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-slate-900">{sz.shortLabel}</span>
+                    <span className="font-mono font-bold text-emerald-800">
+                      {sz.bulkDensityTonPerM3.toFixed(2)} t/m3
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 leading-snug">
+                    {sz.measurementRule}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white">
+              <table className="w-full text-left text-[11px] border-collapse">
+                <thead className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th className="py-2 px-3">WEEE Dismantled Component</th>
+                    <th className="py-2 px-3">Class</th>
+                    <th className="py-2 px-3 text-right">Typical Yield Range</th>
+                    <th className="py-2 px-3 text-right text-emerald-800">Embodied Carbon (tCO2e/t)</th>
+                    <th className="py-2 px-3">DFFE / IPCC / UNEP Basis</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {WEEE_COMPONENT_FACTORS.map((f) => (
+                    <tr key={f.key}>
+                      <td className="py-1.5 px-3 font-semibold text-slate-900">{f.label}</td>
+                      <td className="py-1.5 px-3 text-slate-600">{f.group}</td>
+                      <td className="py-1.5 px-3 text-right font-mono">{f.typicalYieldRange}</td>
+                      <td className="py-1.5 px-3 text-right font-mono font-bold text-emerald-800">
+                        {f.co2ePerTonne.toFixed(2)}
+                      </td>
+                      <td className="py-1.5 px-3 text-slate-600">{f.basisNote}</td>
+                    </tr>
+                  ))}
+                  <tr className="bg-amber-50/40">
+                    <td className="py-1.5 px-3 font-semibold text-amber-950">
+                      Hazardous Dismantled Fraction (Class A) &amp; Processing Fluff
+                    </td>
+                    <td className="py-1.5 px-3 text-amber-900">Hazardous / Residue</td>
+                    <td className="py-1.5 px-3 text-right font-mono">4%–17%</td>
+                    <td className="py-1.5 px-3 text-right font-mono font-bold text-amber-900">
+                      0.00 (0% Credit)
+                    </td>
+                    <td className="py-1.5 px-3 text-slate-600">
+                      Routed to Class A Hazardous Disposal under NEM:WA GN R.634/R.635.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <FormalSourceCitationTable className="pt-2" />
         </div>
 
         {/* Governance Disclaimer Footer */}
-        <div className="pt-4 border-t-2 border-slate-900 avoid-break">
+        <div className="pt-4 border-t-2 border-slate-900 space-y-3 avoid-break">
           <div className="p-4 bg-slate-100 rounded-xl border border-slate-300 text-xs text-slate-700 space-y-1.5 font-sans leading-relaxed">
             <div className="flex items-center gap-1.5 text-slate-900 font-bold uppercase text-[10px] tracking-wider">
               <ShieldAlert className="w-3.5 h-3.5 text-slate-700" />
@@ -566,6 +743,7 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
               <strong>DFFE Organic Waste &amp; Hazardous Stream Scope:</strong> References to the National Environmental Management: Waste Act (Act 59 of 2008), SAWIC (GW 20 &amp; HW 01–HW 99), GN R.625, GN R.633–R.635, and the DFFE National Norms and Standards for the Treatment of Organic Waste are for waste-stream categorisation only (noting that organic waste falls under DFFE Norms &amp; Standards rather than Section 18 EPR packaging regulations).
             </p>
           </div>
+          <PlatformProtectionFooter />
         </div>
       </div>
     </div>

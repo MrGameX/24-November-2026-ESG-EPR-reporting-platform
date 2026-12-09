@@ -29,6 +29,7 @@ interface HazardousPortalProps {
   onEntriesChange: (updated: HazardousWasteEntry[]) => void;
   onResetBlank: () => void;
   onLoadSample: () => void;
+  onNavigateToWeee?: () => void;
   scannerSlot?: React.ReactNode;
   auditLedgerSlot?: React.ReactNode;
 }
@@ -40,6 +41,7 @@ export const HazardousPortal: React.FC<HazardousPortalProps> = ({
   onEntriesChange,
   onResetBlank,
   onLoadSample,
+  onNavigateToWeee,
   scannerSlot,
   auditLedgerSlot,
 }) => {
@@ -337,6 +339,7 @@ export const HazardousPortal: React.FC<HazardousPortalProps> = ({
             onToggleInclude={() => {}}
             entries={entries}
             onEntriesChange={onEntriesChange}
+            onNavigateToWeee={onNavigateToWeee}
           />
         </div>
 

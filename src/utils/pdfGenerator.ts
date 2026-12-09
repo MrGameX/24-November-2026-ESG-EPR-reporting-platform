@@ -41,6 +41,10 @@ export const generateAndDownloadPDF = async ({
 
   const clone = sourceElement.cloneNode(true) as HTMLElement;
   clone.removeAttribute('id');
+  clone.classList.remove('hidden');
+  clone.style.display = 'block';
+  clone.style.visibility = 'visible';
+  clone.style.position = 'static';
   clone.style.width = `${renderWidth}px`;
   clone.style.maxWidth = `${renderWidth}px`;
   clone.style.margin = '0';

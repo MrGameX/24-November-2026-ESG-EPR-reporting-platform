@@ -5,6 +5,10 @@ import { calculateHazardousSummary } from '../utils/hazardousCalculator';
 import { formatKgValue, formatProportionalCount } from '../utils/formatters';
 import { HazardousReportSection } from './HazardousReportSection';
 import {
+  MethodologyVersionStampBanner,
+  PlatformProtectionFooter,
+} from './EnterpriseGovernanceBlocks';
+import {
   Printer,
   Copy,
   Check,
@@ -220,6 +224,8 @@ Actual mass/volume totals derive from logged weighbridge tickets, hazardous mani
               </span>
             </div>
           </div>
+
+          <MethodologyVersionStampBanner />
         </div>
 
         {/* SECTION 1 — HAZARDOUS LEDGER & MODELED EQUIVALENCIES */}
@@ -285,9 +291,11 @@ Actual mass/volume totals derive from logged weighbridge tickets, hazardous mani
             </p>
           </div>
 
+          <PlatformProtectionFooter className="mt-3" />
+
           <div className="mt-3 flex items-center justify-between text-[10px] text-slate-400 font-mono">
             <span>
-              Hazardous Waste &amp; Controlled Stream Portal
+              RecyTrack · Hazardous Waste &amp; Controlled Stream Portal
               {parties.recyclerName.trim() ? ` · ${parties.recyclerName.trim()}` : ''}
             </span>
             <span>Isolated Controlled Ledger</span>

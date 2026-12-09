@@ -9,6 +9,11 @@ import {
 import { formatLedgerTons, formatProportionalCount } from '../utils/formatters';
 import { HazardousAnalyticsCharts } from './HazardousAnalyticsCharts';
 import {
+  MeasuredPrimaryBadge,
+  ModeledEstimateBadge,
+  FormalSourceCitationTable,
+} from './EnterpriseGovernanceBlocks';
+import {
   AlertTriangle,
   CheckCircle2,
   ChevronDown,
@@ -104,6 +109,7 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
               ? `${summary.totalGeneratedTons.toFixed(3)} metric tons`
               : `${formatKgVal(summary.totalGeneratedKg)} kg`}
           </span>
+          <MeasuredPrimaryBadge className="mt-1.5" />
         </div>
 
         <div className="p-3.5 bg-emerald-50/70 rounded-xl border border-emerald-200/90 min-w-0">
@@ -116,6 +122,7 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
           <span className="text-[10px] text-emerald-800 font-mono mt-1 block break-words">
             {formatMassSubtext(summary.totalDivertedKg, summary.totalDivertedTons)} · Recovery/treatment
           </span>
+          <MeasuredPrimaryBadge className="mt-1.5" />
         </div>
 
         <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/90 min-w-0">
@@ -135,6 +142,7 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
             )}{' '}
             · 0 recovery credit
           </span>
+          <MeasuredPrimaryBadge className="mt-1.5" />
         </div>
 
         <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/90 min-w-0">
@@ -202,6 +210,7 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
             <span className="block text-[10px] text-slate-500 mt-0.5">
               Modeled estimate on diverted tons only; 0 credit for landfilling/residue
             </span>
+            <ModeledEstimateBadge className="mt-1.5" />
           </div>
 
           <div className="bg-white p-3 rounded-lg border border-slate-200 min-w-0">
@@ -215,6 +224,7 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
             <span className="block text-[10px] text-slate-500 mt-0.5">
               Modeled thermal/material displacement estimate (not meter data)
             </span>
+            <ModeledEstimateBadge className="mt-1.5" />
           </div>
 
           {typeof nonHazardousNetTons === 'number' ? (
@@ -515,6 +525,7 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
             </p>
           </div>
         </div>
+        <FormalSourceCitationTable className="pt-2" />
       </div>
     </div>
   );

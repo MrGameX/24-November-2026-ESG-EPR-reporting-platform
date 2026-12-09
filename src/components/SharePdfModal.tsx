@@ -21,7 +21,14 @@ interface SharePdfModalProps {
   period: string;
   totalNetTons: number;
   emissionsAvoided: number;
-  documentType?: 'report' | 'faq' | 'hazardous';
+  documentType?: 'report' | 'faq' | 'hazardous' | 'epr_exposure' | 'weee';
+  eprMetrics?: {
+    placedOnMarketTons: number;
+    effectiveDivertedTons: number;
+    baseCombinedExposureZar: number;
+    adjustedCombinedExposureZar: number;
+    sensitivityPercent: number;
+  };
 }
 
 export const SharePdfModal: React.FC<SharePdfModalProps> = ({
@@ -34,6 +41,7 @@ export const SharePdfModal: React.FC<SharePdfModalProps> = ({
   totalNetTons,
   emissionsAvoided,
   documentType = 'report',
+  eprMetrics,
 }) => {
   const [copied, setCopied] = useState<boolean>(false);
   const [shareSuccess, setShareSuccess] = useState<boolean>(false);
@@ -42,6 +50,8 @@ export const SharePdfModal: React.FC<SharePdfModalProps> = ({
 
   const isFaqDoc = documentType === 'faq';
   const isHazDoc = documentType === 'hazardous';
+  const isEprExposureDoc = documentType === 'epr_exposure';
+  const isWeeeDoc = documentType === 'weee';
 
   const handleDownloadAgain = () => {
     if (!pdfUrl) return;
@@ -55,9 +65,13 @@ export const SharePdfModal: React.FC<SharePdfModalProps> = ({
 
   const handleShare = async () => {
     const title = isFaqDoc
-      ? 'SA Recycling — Methodology, Multipliers & Auditor FAQ'
+      ? 'RecyTrack — Methodology, Multipliers & Auditor FAQ'
       : isHazDoc
       ? `${clientName} - Hazardous Waste & Controlled Stream Report (${period})`
+      : isWeeeDoc
+      ? `${clientName} - E-Waste (WEEE) De-Pollution & EPR Compliance Report (${period})`
+      : isEprExposureDoc
+      ? `${clientName} - EPR & Physical Risk Exposure Summary (${period})`
       : `${clientName} - Sustainability & Material Diversion Report (${period})`;
     const netDisplay =
       totalNetTons > 0 && totalNetTons < 1
@@ -68,9 +82,13 @@ export const SharePdfModal: React.FC<SharePdfModalProps> = ({
         ? `${Math.round(emissionsAvoided * 1000).toLocaleString()} kg CO2e`
         : `${emissionsAvoided.toFixed(2)} tCO2e`;
     const text = isFaqDoc
-      ? 'Methodology, Conversion Multipliers & Auditor FAQ for the South African Sustainability & Material Diversion Report Generator (DFFE NGGEF 0.960, NEM:WA / SAWIC GW 20, GW 50 & GW 51, IPCC 2006).'
+      ? 'Methodology, Conversion Multipliers & Auditor FAQ for RecyTrack (DFFE NGGEF 0.960, NEM:WA / SAWIC GW 20, GW 50 & GW 51, IPCC 2006).'
       : isHazDoc
       ? `Hazardous Waste & Controlled Stream Report for ${clientName} (${period}). Total Hazardous Generated: ${netDisplay}. Modeled Recovery Estimates: ${co2Display} avoided.`
+      : isWeeeDoc
+      ? `E-Waste (WEEE) De-Pollution & Section 18 EPR Compliance Report for ${clientName} (${period}). Credited De-Polluted WEEE Diverted: ${netDisplay}. Indicative Component Embodied Carbon Avoided: ${co2Display}.`
+      : isEprExposureDoc
+      ? `EPR & Physical Risk Exposure Summary for ${clientName} (${period}). Synced Diverted: ${(eprMetrics?.effectiveDivertedTons ?? totalNetTons).toFixed(2)} t | POM: ${(eprMetrics?.placedOnMarketTons ?? 0).toFixed(2)} t | Adjusted Indicative Exposure: R ${(eprMetrics?.adjustedCombinedExposureZar ?? 0).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
       : `Material Diversion & Sustainability Impact Report for ${clientName} (${period}). Total Net Diverted: ${netDisplay}. Indicative Scope 3 Emissions Avoided: ${co2Display}.`;
 
     if (navigator.share && pdfUrl) {
@@ -114,6 +132,10 @@ export const SharePdfModal: React.FC<SharePdfModalProps> = ({
                     ? 'Methodology & FAQ PDF Saved'
                     : isHazDoc
                     ? 'Hazardous Report PDF Saved'
+                    : isWeeeDoc
+                    ? 'E-Waste (WEEE) Report PDF Saved'
+                    : isEprExposureDoc
+                    ? 'EPR & Risk Exposure PDF Saved'
                     : 'PDF Report Generated & Saved'}
                 </h3>
                 <span className="text-[10px] font-mono uppercase bg-emerald-950 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded whitespace-nowrap">
@@ -147,6 +169,10 @@ export const SharePdfModal: React.FC<SharePdfModalProps> = ({
               </strong>
               {isFaqDoc
                 ? 'Your FAQ & Methodology validation specification is saved in your downloads folder. You can re-download, preview, or share it with South African PROs (PETCO, Polyco, Fibre Circle) and ESG reviewers below.'
+                : isWeeeDoc
+                ? 'Your E-Waste (WEEE) De-Pollution & Section 18 EPR Compliance Report is saved in your downloads folder. You can re-download, preview, or share it below.'
+                : isEprExposureDoc
+                ? 'Your EPR & Physical Risk Exposure A4 report is saved in your downloads folder. You can re-download, preview, or share this indicative planning summary with finance and ESG stakeholders below.'
                 : 'Your file is saved in your downloads folder. You can also re-download, preview, or share the sustainability summary directly with your corporate client below.'}
             </div>
           </div>
@@ -173,6 +199,32 @@ export const SharePdfModal: React.FC<SharePdfModalProps> = ({
                 </span>
               </div>
             </div>
+          ) : isEprExposureDoc && eprMetrics ? (
+            <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs space-y-2">
+              <div className="flex justify-between items-center text-slate-500 font-medium">
+                <span>Client Organization:</span>
+                <span className="font-bold text-slate-900 font-sans">{clientName}</span>
+              </div>
+              <div className="flex justify-between items-center text-slate-500 font-medium">
+                <span>Reporting Period:</span>
+                <span className="font-bold text-slate-900 font-sans">{period}</span>
+              </div>
+              <div className="flex justify-between items-center text-slate-500 font-medium">
+                <span>Placed on Market / Diverted:</span>
+                <span className="font-bold text-emerald-800 font-mono">
+                  {eprMetrics.placedOnMarketTons.toFixed(2)} t POM · {eprMetrics.effectiveDivertedTons.toFixed(2)} t Diverted
+                </span>
+              </div>
+              <div className="flex justify-between items-center text-slate-500 font-medium">
+                <span>
+                  Adjusted Exposure ({eprMetrics.sensitivityPercent >= 0 ? '+' : ''}
+                  {eprMetrics.sensitivityPercent}%):
+                </span>
+                <span className="font-bold text-slate-900 font-mono whitespace-nowrap">
+                  R {eprMetrics.adjustedCombinedExposureZar.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              </div>
+            </div>
           ) : (
             <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 text-xs space-y-2">
               <div className="flex justify-between items-center text-slate-500 font-medium">
@@ -184,7 +236,13 @@ export const SharePdfModal: React.FC<SharePdfModalProps> = ({
                 <span className="font-bold text-slate-900 font-sans">{period}</span>
               </div>
               <div className="flex justify-between items-center text-slate-500 font-medium">
-                <span>{isHazDoc ? 'Total Hazardous Generated:' : 'Total Net Diverted:'}</span>
+                <span>
+                  {isHazDoc
+                    ? 'Total Hazardous Generated:'
+                    : isWeeeDoc
+                    ? 'Credited De-Polluted WEEE Diverted:'
+                    : 'Total Net Diverted:'}
+                </span>
                 <span className="font-bold text-emerald-800 font-mono">
                   {totalNetTons > 0 && totalNetTons < 1
                     ? `${Math.round(totalNetTons * 1000).toLocaleString()} kg (${totalNetTons.toFixed(3)} t)`
@@ -192,7 +250,13 @@ export const SharePdfModal: React.FC<SharePdfModalProps> = ({
                 </span>
               </div>
               <div className="flex justify-between items-center text-slate-500 font-medium">
-                <span>{isHazDoc ? 'Modeled CO2e Avoided (Est.):' : 'Indicative Scope 3 Avoided:'}</span>
+                <span>
+                  {isHazDoc
+                    ? 'Modeled CO2e Avoided (Est.):'
+                    : isWeeeDoc
+                    ? 'Modeled Component CO2e Avoided:'
+                    : 'Indicative Scope 3 Avoided:'}
+                </span>
                 <span className="font-bold text-slate-900 font-mono whitespace-nowrap">
                   {emissionsAvoided > 0 && emissionsAvoided < 1
                     ? `${Math.round(emissionsAvoided * 1000).toLocaleString()} kg CO2e`

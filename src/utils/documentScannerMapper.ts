@@ -125,16 +125,6 @@ export function mapToHazardousPreset(
     return 'Waste Oil & Hydrocarbons';
   }
   if (
-    combined.includes('batter') ||
-    combined.includes('lead-acid') ||
-    combined.includes('lithium') ||
-    combined.includes('e-waste') ||
-    combined.includes('ewaste') ||
-    combined.includes('weee')
-  ) {
-    return 'E-Waste / Hazardous Batteries';
-  }
-  if (
     combined.includes('fluorescent') ||
     combined.includes('tube') ||
     combined.includes('lamp') ||
@@ -231,10 +221,7 @@ export function mapToHazardousRoute(
 
   if (preset === 'Waste Oil & Hydrocarbons') return 'Solvent Recovery / Re-Refining';
   if (preset === 'Oily Rags & Absorbents') return 'Co-Processing / Alternative Fuel';
-  if (
-    preset === 'E-Waste / Hazardous Batteries' ||
-    preset === 'Fluorescent Lamps / Mercury-Bearing'
-  ) {
+  if (preset === 'Fluorescent Lamps / Mercury-Bearing') {
     return 'Authorized Recycler / Collector';
   }
   return 'Licensed Hazardous Treatment / Pre-Treatment';
@@ -298,10 +285,6 @@ export function inferHazardClassificationFromScan(
     'Oily Rags & Absorbents': {
       hazardRating: 'Hazard Rating 3 (Moderate Hazard)',
       landfillType: 'Type 2 (Moderate Hazard — Class B Containment)',
-    },
-    'E-Waste / Hazardous Batteries': {
-      hazardRating: 'Hazard Rating 2 (High Hazard)',
-      landfillType: 'Type 1 (High Hazard — Class A Containment)',
     },
     'Industrial Sludge': {
       hazardRating: 'Hazard Rating 2 (High Hazard)',

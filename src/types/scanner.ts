@@ -96,7 +96,6 @@ export const RECYCLABLE_CATEGORY_OPTIONS: MaterialCategory[] = [
 
 export const HAZARDOUS_CATEGORY_OPTIONS: HazardousStreamPreset[] = [
   'Waste Oil & Hydrocarbons',
-  'E-Waste / Hazardous Batteries',
   'Fluorescent Lamps / Mercury-Bearing',
   'Industrial Sludge',
   'Oily Rags & Absorbents',

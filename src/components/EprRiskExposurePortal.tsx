@@ -20,6 +20,9 @@ import {
   createBlankDisruptionRow,
   parseEprRatesAndPomImport,
 } from '../utils/eprExposureCalculator';
+import { EprExposureReportPreview } from './EprExposureReportPreview';
+import { IfrsReadinessCard } from './IfrsReadinessCard';
+import { calculateIfrsS2Readiness } from '../utils/ifrsReadinessCalculator';
 import { formatLedgerTons, formatZarCurrency } from '../utils/formatters';
 import {
   Undo2,
@@ -42,6 +45,9 @@ import {
   ShieldCheck,
   Download,
   Lock,
+  FileText,
+  Loader2,
+  Printer,
 } from 'lucide-react';
 
 interface EprRiskExposurePortalProps {
@@ -58,6 +64,9 @@ interface EprRiskExposurePortalProps {
   onRedo: () => void;
   onLoadSampleSaDemo: () => void;
   onClearTabInputsOnly: () => void;
+  onExportPDF: () => void;
+  isGeneratingPDF?: boolean;
+  pdfProgressText?: string;
 }
 
 interface InfoTopic {
@@ -147,8 +156,11 @@ export const EprRiskExposurePortal: React.FC<EprRiskExposurePortalProps> = ({
   onRedo,
   onLoadSampleSaDemo,
   onClearTabInputsOnly,
+  onExportPDF,
+  isGeneratingPDF = false,
+  pdfProgressText = '',
 }) => {
-  const [subView, setSubView] = useState<'workspace' | 'guide'>('workspace');
+  const [subView, setSubView] = useState<'workspace' | 'preview' | 'guide'>('workspace');
   const [activeInfoKey, setActiveInfoKey] = useState<string | null>(null);
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
   const [importText, setImportText] = useState<string>('');
@@ -177,6 +189,11 @@ export const EprRiskExposurePortal: React.FC<EprRiskExposurePortalProps> = ({
   }, []);
 
   const summary = calculateEprExposureSummary(snapshot, readOnlyEntries);
+  const ifrsReadiness = calculateIfrsS2Readiness({
+    parties: readOnlyParties,
+    summary: readOnlySummary,
+    eprSnapshot: snapshot,
+  });
 
   const beginContinuousEdit = () => {
     if (!preEditSnapshotRef.current) {
@@ -449,7 +466,7 @@ export const EprRiskExposurePortal: React.FC<EprRiskExposurePortalProps> = ({
 
           {/* Sub-Tab Switcher + How This Tab Works Button */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+            <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold flex-wrap">
               <button
                 type="button"
                 onClick={() => setSubView('workspace')}
@@ -460,6 +477,18 @@ export const EprRiskExposurePortal: React.FC<EprRiskExposurePortalProps> = ({
                 }`}
               >
                 Live Workspace
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubView('preview')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                  subView === 'preview'
+                    ? 'bg-emerald-700 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>A4 PDF Preview</span>
               </button>
               <button
                 type="button"
@@ -564,6 +593,26 @@ export const EprRiskExposurePortal: React.FC<EprRiskExposurePortalProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={onExportPDF}
+              disabled={isGeneratingPDF}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0F172A] hover:bg-slate-800 disabled:opacity-75 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title="Generates and downloads an executive A4 PDF of this EPR & Risk Exposure report"
+            >
+              {isGeneratingPDF ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+                  <span>{pdfProgressText || 'Generating PDF...'}</span>
+                </>
+              ) : (
+                <>
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download / Save PDF</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={handleCopyPlainEnglishSummary}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
@@ -593,7 +642,61 @@ export const EprRiskExposurePortal: React.FC<EprRiskExposurePortalProps> = ({
         </div>
       </section>
 
-      {subView === 'guide' ? (
+      {subView === 'preview' ? (
+        <div className="space-y-4">
+          <div className="no-print bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0"></span>
+              <span className="text-xs font-bold text-slate-800 uppercase tracking-wide">
+                Live EPR &amp; Risk A4 Document Preview
+              </span>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setSubView('workspace')}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Return to Live Workspace
+              </button>
+              <button
+                type="button"
+                onClick={onExportPDF}
+                disabled={isGeneratingPDF}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#006838] hover:bg-[#00522c] disabled:opacity-75 text-white text-xs font-bold shadow-sm cursor-pointer"
+              >
+                {isGeneratingPDF ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>{pdfProgressText || 'Generating PDF...'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download / Save PDF</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print</span>
+              </button>
+            </div>
+          </div>
+
+          <EprExposureReportPreview
+            parties={readOnlyParties}
+            snapshot={snapshot}
+            summary={summary}
+            tier1Percentage={readOnlySummary.tier1Percentage}
+            readOnlySummary={readOnlySummary}
+          />
+        </div>
+      ) : subView === 'guide' ? (
         /* 5. BUILT-IN "TAB GUIDE & FAQ" SUB-TAB (PLAIN ENGLISH) */
         <section className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/90 shadow-sm space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
@@ -1784,7 +1887,23 @@ export const EprRiskExposurePortal: React.FC<EprRiskExposurePortalProps> = ({
               </div>
             </div>
           </section>
+
+          {/* 5. IFRS S2 4-PILLAR DISCLOSURE READINESS SCORECARD */}
+          <IfrsReadinessCard result={ifrsReadiness} />
         </>
+      )}
+
+      {/* Hidden printable A4 report mounted off-screen when not in A4 PDF Preview mode so PDF Export works from any sub-view */}
+      {subView !== 'preview' && (
+        <div className="hidden print:block">
+          <EprExposureReportPreview
+            parties={readOnlyParties}
+            snapshot={snapshot}
+            summary={summary}
+            tier1Percentage={readOnlySummary.tier1Percentage}
+            readOnlySummary={readOnlySummary}
+          />
+        </div>
       )}
 
       {/* CLICKABLE INFO POP-UP MODAL */}

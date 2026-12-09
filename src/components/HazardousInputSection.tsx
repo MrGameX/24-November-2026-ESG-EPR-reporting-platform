@@ -39,6 +39,7 @@ interface HazardousInputSectionProps {
   entries: HazardousWasteEntry[];
   onEntriesChange: (updated: HazardousWasteEntry[]) => void;
   standaloneMode?: boolean;
+  onNavigateToWeee?: () => void;
 }
 
 const PRESET_CATEGORIES: HazardousStreamPreset[] = Object.keys(
@@ -49,7 +50,7 @@ const SAWIC_HAZARDOUS_CODES: SawicHazardousCode[] = [
   'HW 01 (Waste Oils & Hydrocarbons)',
   'HW 02 (Solvents & Organic Chemicals)',
   'HW 03 (Contaminated Packaging & Absorbents)',
-  'HW 04 (Batteries & Hazardous WEEE)',
+  'HW 04 (Hazardous Dismantled Residues & Mercury Lamps — Non-WEEE)',
   'HW 05 (Industrial Sludges & Residues)',
   'HW 06 (Acids, Alkalis & Inorganic Chemicals)',
   'HW 07 (Healthcare / Infectious Risk Waste)',
@@ -115,12 +116,6 @@ const HAZARD_GUIDANCE_BY_PRESET: Record<
     preclassifiedNote:
       'Check your receiving facility manifest / SDC for the exact GN R.635 Type.',
   },
-  'E-Waste / Hazardous Batteries': {
-    typicalNote:
-      'Typically Hazard Rating 2 (High) for lead-acid, lithium, or heavy-metal e-waste.',
-    preclassifiedNote:
-      'Pre-classified under GN R.633 when routed to an authorized WEEE / battery recycler.',
-  },
   'Industrial Sludge': {
     typicalNote:
       'Varies widely by process (Rating 1–3; Type 0–2) — usually requires TC/LC (TCLP) lab test.',
@@ -153,7 +148,7 @@ const ROUTE_OPTION_LABELS: Record<HazardousTreatmentRoute, string> = {
   'Co-Processing / Alternative Fuel':
     'Co-Processing / Alternative Fuel (Cement Kiln)',
   'Authorized Recycler / Collector':
-    'Authorized Recycler / Collector (Drums / Batteries / Lamps)',
+    'Authorized Recycler / Collector (Drums / Lamps / Residues)',
   'Licensed Hazardous Treatment / Pre-Treatment':
     'Licensed Hazardous Treatment / Pre-Treatment (Neutralize / Stabilize)',
   'Licensed Hazardous Landfill Disposal':
@@ -268,6 +263,7 @@ export const HazardousInputSection: React.FC<HazardousInputSectionProps> = ({
   entries,
   onEntriesChange,
   standaloneMode = false,
+  onNavigateToWeee,
 }) => {
   const [showAuditDrawer, setShowAuditDrawer] = useState<boolean>(false);
   const [dragOverHazId, setDragOverHazId] = useState<string | null>(null);
@@ -540,6 +536,24 @@ export const HazardousInputSection: React.FC<HazardousInputSectionProps> = ({
             </div>
           </div>
 
+          {/* WEEE Separation & Cross-Module Handover Notice */}
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span>
+              <strong className="text-slate-900">E-Waste (GW18 / HW19) Separated:</strong>{' '}
+              Whole WEEE and de-pollution batches are logged exclusively in the standalone{' '}
+              <strong>E-Waste (WEEE)</strong> tab to prevent double-counting. Any hazardous dismantled fractions (e.g. leaking batteries, CRT glass, mercury lamps) auto-route here into Class A disposal (0% diversion credit).
+            </span>
+            {onNavigateToWeee && (
+              <button
+                type="button"
+                onClick={onNavigateToWeee}
+                className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-semibold text-[11px] shrink-0 cursor-pointer whitespace-nowrap"
+              >
+                Open E-Waste (WEEE) Tab
+              </button>
+            )}
+          </div>
+
           {/* Quick-Add Hazardous Presets */}
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mr-1">
@@ -550,7 +564,7 @@ export const HazardousInputSection: React.FC<HazardousInputSectionProps> = ({
                 ['Waste Oil & Hydrocarbons', 'Waste Oil (HW 01)'],
                 ['Contaminated Packaging', 'Contam. Packaging (HW 03)'],
                 ['Solvent & Chemical Containers', 'Solvents (HW 02)'],
-                ['E-Waste / Hazardous Batteries', 'Haz Batteries / WEEE (HW 04)'],
+                ['Fluorescent Lamps / Mercury-Bearing', 'Mercury Lamps (HW 04)'],
                 ['Industrial Sludge', 'Industrial Sludge (HW 05)'],
               ] as [HazardousStreamPreset, string][]
             ).map(([preset, shortLabel]) => (
@@ -596,6 +610,11 @@ export const HazardousInputSection: React.FC<HazardousInputSectionProps> = ({
                       <span className="text-[11px] font-mono text-slate-500">
                         ({entry.sawicCode.split(' ')[0]} {entry.sawicCode.split(' ')[1]})
                       </span>
+                      {entry.sourceWeeeBatchId && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-300">
+                          Auto-Routed from WEEE{entry.sourceWeeeBatchRef ? ` (${entry.sourceWeeeBatchRef})` : ''} · Class A Disposal (0% Credit)
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-2.5">
