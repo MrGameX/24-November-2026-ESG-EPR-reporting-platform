@@ -3,6 +3,7 @@ import {
   HazardousTreatmentRoute,
   HAZARDOUS_STREAM_PRESETS,
 } from '../types/hazardous';
+import { formatFixedWithCommas } from './formatters';
 
 export interface HazardousItemMetrics {
   sanitizedQuantity: number;
@@ -203,14 +204,15 @@ export const calculateHazardousItemMetrics = (
 
   if (entry.unit === 'kg') {
     massKg = qty;
-    conversionFormulaText = `${formatCompactKg(qty)} kg ÷ 1,000 = ${(
-      massKg / 1000
-    ).toFixed(3)} t [Direct Scale Weight]`;
+    conversionFormulaText = `${formatCompactKg(qty)} kg ÷ 1,000 = ${formatFixedWithCommas(
+      massKg / 1000,
+      3
+    )} t [Direct Scale Weight]`;
   } else if (entry.unit === 'tonnes') {
     massKg = qty * 1000;
-    conversionFormulaText = `${qty} t × 1,000 = ${formatCompactKg(
+    conversionFormulaText = `${formatCompactKg(qty)} t × 1,000 = ${formatCompactKg(
       massKg
-    )} kg (${qty.toFixed(3)} t) [Direct Scale Weight]`;
+    )} kg (${formatFixedWithCommas(qty, 3)} t) [Direct Scale Weight]`;
   } else {
     isModeledVolumeConversion = true;
     if (hasValidDensity && appliedDensityKgPerLitre > 0) {
@@ -219,7 +221,7 @@ export const calculateHazardousItemMetrics = (
         qty
       )} L × ${appliedDensityKgPerLitre} kg/L = ${formatCompactKg(
         massKg
-      )} kg (${(massKg / 1000).toFixed(3)} t) [Modeled Density Conversion]`;
+      )} kg (${formatFixedWithCommas(massKg / 1000, 3)} t) [Modeled Density Conversion]`;
     } else {
       massKg = 0;
       conversionFormulaText = `${formatCompactKg(
@@ -284,7 +286,7 @@ export const calculateHazardousItemMetrics = (
       landfilledKg > 0
         ? ` Zero recovery credit applied to ${formatCompactKg(
             landfilledKg
-          )} kg (${landfilledTons.toFixed(3)} t) non-recovered residue / landfill fraction.`
+          )} kg (${formatFixedWithCommas(landfilledTons, 3)} t) non-recovered residue / landfill fraction.`
         : ''
     }`;
   } else if (!routeIsLandfillOnly && divertedKg === 0 && massKg > 0) {

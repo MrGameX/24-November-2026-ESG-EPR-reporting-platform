@@ -12,8 +12,10 @@ import {
 import {
   createBlankMaterialEntry,
   getEntryEvidenceStatus,
+  isValidEvidenceRef,
 } from '../utils/reportCalculator';
-import { formatKgValue } from '../utils/formatters';
+import { formatKgValue, formatLedgerTons } from '../utils/formatters';
+import { normalizeDocNumber } from '../utils/documentScannerMapper';
 import {
   CSV_TEMPLATE_CONTENT,
   parseBulkMaterialCsv,
@@ -36,12 +38,19 @@ import {
   ChevronUp,
 } from 'lucide-react';
 
+interface ExternalDocRef {
+  normalizedDoc: string;
+  linkedEntryIds?: string[];
+  label: string;
+}
+
 interface InputPanelProps {
   parties: ReportParties;
   entries: MaterialEntry[];
   onPartiesChange: (updated: Partial<ReportParties>) => void;
   onEntriesChange: (updated: MaterialEntry[]) => void;
   scannerSlot?: React.ReactNode;
+  externalDocRefs?: ExternalDocRef[];
 }
 
 const MATERIAL_OPTIONS: MaterialCategory[] = [
@@ -112,6 +121,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({
   onPartiesChange,
   onEntriesChange,
   scannerSlot,
+  externalDocRefs = [],
 }) => {
   const [showBulkImport, setShowBulkImport] = useState<boolean>(false);
   const [bulkCsvText, setBulkCsvText] = useState<string>('');
@@ -122,6 +132,40 @@ export const InputPanel: React.FC<InputPanelProps> = ({
   const [pendingBatchFiles, setPendingBatchFiles] = useState<PendingBatchFile[]>([]);
   const [batchMatchNotice, setBatchMatchNotice] = useState<string | null>(null);
   const [dragOverRowId, setDragOverRowId] = useState<string | null>(null);
+  const [focusedDocRowId, setFocusedDocRowId] = useState<string | null>(null);
+  const [docRefDrafts, setDocRefDrafts] = useState<Record<string, string>>({});
+  const [duplicateDocErrors, setDuplicateDocErrors] = useState<Record<string, string>>({});
+
+  const findDuplicateDocMatch = (
+    entryId: string,
+    candidateRaw: string
+  ): string | null => {
+    if (!isValidEvidenceRef(candidateRaw)) return null;
+    const norm = normalizeDocNumber(candidateRaw);
+    if (!norm) return null;
+
+    const siblingIdx = entries.findIndex(
+      (other) =>
+        other.id !== entryId &&
+        other.documentProofType !== 'None / Self-Reported' &&
+        isValidEvidenceRef(other.documentRef) &&
+        normalizeDocNumber(other.documentRef) === norm
+    );
+    if (siblingIdx >= 0) {
+      return `Duplicate Document # (${norm}) is already logged on row #${siblingIdx + 1}. Duplicate submissions are blocked.`;
+    }
+
+    const extMatch = externalDocRefs.find(
+      (ext) =>
+        ext.normalizedDoc === norm &&
+        !(ext.linkedEntryIds && ext.linkedEntryIds.includes(entryId))
+    );
+    if (extMatch) {
+      return `Duplicate Document # (${norm}) is already logged in ${extMatch.label}. Duplicate submissions are blocked.`;
+    }
+
+    return null;
+  };
 
   const isSingleUntouchedBlankRow =
     entries.length === 1 &&
@@ -226,9 +270,29 @@ export const InputPanel: React.FC<InputPanelProps> = ({
   };
 
   const handleApplyBulkCsv = (mode: 'append' | 'replace') => {
-    const result = parseBulkMaterialCsv(bulkCsvText);
+    const isReplace = mode === 'replace' || isSingleUntouchedBlankRow;
+    const existingDocs = [
+      ...(isReplace
+        ? []
+        : entries
+            .filter(
+              (e) =>
+                e.documentProofType !== 'None / Self-Reported' &&
+                isValidEvidenceRef(e.documentRef)
+            )
+            .map((e) => normalizeDocNumber(e.documentRef))),
+      ...externalDocRefs
+        .filter((ext) =>
+          isReplace
+            ? !entries.some((e) => ext.linkedEntryIds?.includes(e.id))
+            : true
+        )
+        .map((ext) => ext.normalizedDoc),
+    ];
+
+    const result = parseBulkMaterialCsv(bulkCsvText, existingDocs);
     if (result.entries.length > 0) {
-      if (mode === 'replace' || isSingleUntouchedBlankRow) {
+      if (isReplace) {
         onEntriesChange(result.entries);
       } else {
         onEntriesChange([...entries, ...result.entries]);
@@ -705,7 +769,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({
             const rawContam = Number(entry.contaminationPercent);
             const safeContam = Number.isFinite(rawContam) ? Math.min(Math.max(rawContam, 0), 100) : 0;
             const netKg = Math.max(0, safeGross - (safeGross * safeContam) / 100);
-            const netTons = (netKg / 1000).toFixed(2);
+            const netTons = formatLedgerTons(netKg / 1000);
             const hasDocument = entry.documentProofType !== 'None / Self-Reported';
             const isOrganic = entry.materialStream === 'Organic Waste (SAWIC GW 20)';
 
@@ -847,12 +911,12 @@ export const InputPanel: React.FC<InputPanelProps> = ({
                         <>
                           {formatKgValue(netKg)} kg{' '}
                           <span className="text-[11px] font-normal text-slate-500">
-                            ({(netKg / 1000).toFixed(3)} tons)
+                            ({formatLedgerTons(netKg / 1000)} tonnes)
                           </span>
                         </>
                       ) : (
                         <>
-                          {netTons} tons{' '}
+                          {netTons} tonnes{' '}
                           <span className="text-[11px] font-normal text-slate-500">
                             ({formatKgValue(netKg)} kg)
                           </span>
@@ -924,7 +988,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({
                 {entry.materialStream === 'E-Waste (WEEE)' && (
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
                     <strong>SA WEEE Scope (SAWIS GW 18 · eWASA / ERA SA):</strong>{' '}
-                    Logs <strong>decontaminated non-hazardous WEEE</strong> only. Intact electronics containing batteries, mercury lamps, CRTs, or hazardous components must be logged in the <strong>Hazardous Waste Portal (HW 04 / HW 18)</strong>.
+                    Logs <strong>decontaminated non-hazardous WEEE</strong> only. Whole-unit WEEE de-pollution and dismantled hazardous components (batteries, mercury lamps, CRTs) should be logged in the <strong>standalone E-Waste (WEEE) tab (GW18 / HW19) or Hazardous Waste Portal (HW 04)</strong>.
                   </div>
                 )}
 
@@ -983,6 +1047,20 @@ export const InputPanel: React.FC<InputPanelProps> = ({
                       value={entry.documentProofType}
                       onChange={(e) => {
                         const newType = e.target.value as DocumentaryProofType;
+                        if (newType === 'None / Self-Reported') {
+                          setDuplicateDocErrors((prev) => {
+                            if (!prev[entry.id]) return prev;
+                            const copy = { ...prev };
+                            delete copy[entry.id];
+                            return copy;
+                          });
+                          setDocRefDrafts((prev) => {
+                            if (prev[entry.id] === undefined) return prev;
+                            const copy = { ...prev };
+                            delete copy[entry.id];
+                            return copy;
+                          });
+                        }
                         handleUpdateEntry(entry.id, {
                           documentProofType: newType,
                           ...(newType === 'None / Self-Reported'
@@ -1007,22 +1085,79 @@ export const InputPanel: React.FC<InputPanelProps> = ({
                     <input
                       type="text"
                       maxLength={120}
-                      value={entry.documentRef}
-                      disabled={!hasDocument}
-                      onChange={(e) =>
-                        handleUpdateEntry(entry.id, {
-                          documentRef: e.target.value,
-                        })
+                      value={
+                        focusedDocRowId === entry.id
+                          ? docRefDrafts[entry.id] ?? entry.documentRef
+                          : entry.documentRef
                       }
+                      disabled={!hasDocument}
+                      onFocus={() => {
+                        setFocusedDocRowId(entry.id);
+                        setDocRefDrafts((prev) => ({
+                          ...prev,
+                          [entry.id]: entry.documentRef,
+                        }));
+                      }}
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        setDocRefDrafts((prev) => ({ ...prev, [entry.id]: nextVal }));
+                        const dupError = findDuplicateDocMatch(entry.id, nextVal);
+                        if (dupError) {
+                          setDuplicateDocErrors((prev) => ({
+                            ...prev,
+                            [entry.id]: dupError,
+                          }));
+                          return;
+                        }
+                        setDuplicateDocErrors((prev) => {
+                          if (!prev[entry.id]) return prev;
+                          const copy = { ...prev };
+                          delete copy[entry.id];
+                          return copy;
+                        });
+                        handleUpdateEntry(entry.id, {
+                          documentRef: nextVal,
+                        });
+                      }}
+                      onBlur={() => {
+                        setFocusedDocRowId((prev) =>
+                          prev === entry.id ? null : prev
+                        );
+                        setDocRefDrafts((prev) => ({
+                          ...prev,
+                          [entry.id]: entry.documentRef,
+                        }));
+                      }}
                       placeholder={hasDocument ? 'Enter ticket / certificate #' : '(Self-Reported)'}
                       className={`w-full p-2 border rounded-lg font-mono text-xs transition-colors ${
-                        hasDocument
-                          ? 'bg-slate-50 border-slate-300 text-slate-900 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-600'
-                          : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                        !hasDocument
+                          ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                          : duplicateDocErrors[entry.id]
+                          ? 'bg-rose-50 border-rose-400 text-rose-900 font-medium focus:outline-none focus:ring-1 focus:ring-rose-600'
+                          : 'bg-slate-50 border-slate-300 text-slate-900 font-medium focus:outline-none focus:ring-1 focus:ring-emerald-600'
                       }`}
                     />
                   </div>
                 </div>
+
+                {duplicateDocErrors[entry.id] && (
+                  <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-900 font-medium flex items-center justify-between gap-2">
+                    <span>{duplicateDocErrors[entry.id]}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDuplicateDocErrors((prev) => {
+                          const copy = { ...prev };
+                          delete copy[entry.id];
+                          return copy;
+                        })
+                      }
+                      className="text-[10px] underline text-rose-700 hover:text-rose-900 cursor-pointer shrink-0"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                )}
 
                 {/* DEDICATED DRAG-AND-DROP FILE UPLOAD BOX (Rendered when document proof type is selected) */}
                 {hasDocument && (

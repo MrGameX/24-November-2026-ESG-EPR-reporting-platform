@@ -6,6 +6,8 @@ import {
   OrganicSubType,
   OrganicTreatmentMethod,
 } from '../types/report';
+import { normalizeDocNumber } from './documentScannerMapper';
+import { isValidEvidenceRef } from './reportCalculator';
 
 export interface BulkCsvParseResult {
   entries: MaterialEntry[];
@@ -18,6 +20,10 @@ const HAZARDOUS_ROW_KEYWORDS = [
   'hazardous',
   'hw 0',
   'hw0',
+  'hw 18',
+  'hw18',
+  'hw 19',
+  'hw19',
   'hw 99',
   'hw99',
   'solvent',
@@ -145,7 +151,8 @@ const resolveMaterialCategory = (
     s.includes('ewaste') ||
     s.includes('weee') ||
     s.includes('electronic') ||
-    s.includes('gw 54')
+    s.includes('gw 18') ||
+    s.includes('gw18')
   ) {
     return { category: 'E-Waste (WEEE)', defaultContam: 0 };
   }
@@ -154,7 +161,8 @@ const resolveMaterialCategory = (
     s.includes('textile') ||
     s.includes('cotton') ||
     s.includes('fabric') ||
-    s.includes('gw 55')
+    s.includes('gw 10') ||
+    s.includes('gw10')
   ) {
     return { category: 'Textiles & Cotton', defaultContam: 5 };
   }
@@ -225,7 +233,10 @@ export const CSV_TEMPLATE_CONTENT = [
   'Organic Waste (SAWIC GW 20),400,0,Formal Commercial Collection,Recycler Manifest,,0',
 ].join('\n');
 
-export const parseBulkMaterialCsv = (rawText: string): BulkCsvParseResult => {
+export const parseBulkMaterialCsv = (
+  rawText: string,
+  existingDocNumbers: string[] = []
+): BulkCsvParseResult => {
   const lines = rawText
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -233,6 +244,9 @@ export const parseBulkMaterialCsv = (rawText: string): BulkCsvParseResult => {
 
   const entries: MaterialEntry[] = [];
   const warnings: string[] = [];
+  const seenDocs = new Set(
+    existingDocNumbers.map(normalizeDocNumber).filter(Boolean)
+  );
   let skippedHazardousCount = 0;
   let skippedInvalidCount = 0;
 
@@ -304,6 +318,21 @@ export const parseBulkMaterialCsv = (rawText: string): BulkCsvParseResult => {
       ? ''
       : rawDocRef;
     const documentProofType = resolveProofType(cols[4], documentRef);
+    const effectiveDocRef =
+      documentProofType === 'None / Self-Reported' ? '' : documentRef;
+
+    if (effectiveDocRef && isValidEvidenceRef(effectiveDocRef)) {
+      const normDoc = normalizeDocNumber(effectiveDocRef);
+      if (seenDocs.has(normDoc)) {
+        skippedInvalidCount += 1;
+        warnings.push(
+          `Row ${idx + 1} ("${materialRaw}") skipped: Duplicate Document Ref # "${effectiveDocRef}" is already logged in this batch.`
+        );
+        return;
+      }
+      seenDocs.add(normDoc);
+    }
+
     const buyBackValueZar = clampSafeNonNegative(cols[6]);
 
     const organicMethod: OrganicTreatmentMethod | undefined =
@@ -319,8 +348,7 @@ export const parseBulkMaterialCsv = (rawText: string): BulkCsvParseResult => {
       sourcingChannel,
       buyBackValueZar,
       documentProofType,
-      documentRef:
-        documentProofType === 'None / Self-Reported' ? '' : documentRef,
+      documentRef: effectiveDocRef,
       organicSubType: resolved.organicSubType,
       organicTreatmentMethod: organicMethod,
     });

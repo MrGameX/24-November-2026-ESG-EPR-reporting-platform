@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   CheckCircle2,
 } from 'lucide-react';
+import { formatLedgerTons } from '../utils/formatters';
 
 interface SharePdfModalProps {
   isOpen: boolean;
@@ -75,12 +76,12 @@ export const SharePdfModal: React.FC<SharePdfModalProps> = ({
       : `${clientName} - Sustainability & Material Diversion Report (${period})`;
     const netDisplay =
       totalNetTons > 0 && totalNetTons < 1
-        ? `${Math.round(totalNetTons * 1000).toLocaleString()} kg (${totalNetTons.toFixed(3)} t)`
-        : `${totalNetTons.toFixed(2)} tonnes`;
+        ? `${Math.round(totalNetTons * 1000).toLocaleString()} kg (${formatLedgerTons(totalNetTons)} t)`
+        : `${formatLedgerTons(totalNetTons)} tonnes`;
     const co2Display =
       emissionsAvoided > 0 && emissionsAvoided < 1
         ? `${Math.round(emissionsAvoided * 1000).toLocaleString()} kg CO2e`
-        : `${emissionsAvoided.toFixed(2)} tCO2e`;
+        : `${formatLedgerTons(emissionsAvoided)} tCO2e`;
     const text = isFaqDoc
       ? 'Methodology, Conversion Multipliers & Auditor FAQ for RecyTrack (DFFE NGGEF 0.960, NEM:WA / SAWIC GW 20, GW 50 & GW 51, IPCC 2006).'
       : isHazDoc
@@ -88,7 +89,7 @@ export const SharePdfModal: React.FC<SharePdfModalProps> = ({
       : isWeeeDoc
       ? `E-Waste (WEEE) De-Pollution & Section 18 EPR Compliance Report for ${clientName} (${period}). Credited De-Polluted WEEE Diverted: ${netDisplay}. Indicative Component Embodied Carbon Avoided: ${co2Display}.`
       : isEprExposureDoc
-      ? `EPR & Physical Risk Exposure Summary for ${clientName} (${period}). Synced Diverted: ${(eprMetrics?.effectiveDivertedTons ?? totalNetTons).toFixed(2)} t | POM: ${(eprMetrics?.placedOnMarketTons ?? 0).toFixed(2)} t | Adjusted Indicative Exposure: R ${(eprMetrics?.adjustedCombinedExposureZar ?? 0).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
+      ? `EPR & Physical Risk Exposure Summary for ${clientName} (${period}). Synced Diverted: ${formatLedgerTons(eprMetrics?.effectiveDivertedTons ?? totalNetTons)} t | POM: ${formatLedgerTons(eprMetrics?.placedOnMarketTons ?? 0)} t | Adjusted Indicative Exposure: R ${(eprMetrics?.adjustedCombinedExposureZar ?? 0).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
       : `Material Diversion & Sustainability Impact Report for ${clientName} (${period}). Total Net Diverted: ${netDisplay}. Indicative Scope 3 Emissions Avoided: ${co2Display}.`;
 
     if (navigator.share && pdfUrl) {
@@ -212,7 +213,7 @@ export const SharePdfModal: React.FC<SharePdfModalProps> = ({
               <div className="flex justify-between items-center text-slate-500 font-medium">
                 <span>Placed on Market / Diverted:</span>
                 <span className="font-bold text-emerald-800 font-mono">
-                  {eprMetrics.placedOnMarketTons.toFixed(2)} t POM · {eprMetrics.effectiveDivertedTons.toFixed(2)} t Diverted
+                  {formatLedgerTons(eprMetrics.placedOnMarketTons)} t POM · {formatLedgerTons(eprMetrics.effectiveDivertedTons)} t Diverted
                 </span>
               </div>
               <div className="flex justify-between items-center text-slate-500 font-medium">
@@ -245,8 +246,8 @@ export const SharePdfModal: React.FC<SharePdfModalProps> = ({
                 </span>
                 <span className="font-bold text-emerald-800 font-mono">
                   {totalNetTons > 0 && totalNetTons < 1
-                    ? `${Math.round(totalNetTons * 1000).toLocaleString()} kg (${totalNetTons.toFixed(3)} t)`
-                    : `${totalNetTons.toFixed(2)} Tonnes`}
+                    ? `${Math.round(totalNetTons * 1000).toLocaleString()} kg (${formatLedgerTons(totalNetTons)} t)`
+                    : `${formatLedgerTons(totalNetTons)} tonnes`}
                 </span>
               </div>
               <div className="flex justify-between items-center text-slate-500 font-medium">
@@ -260,7 +261,7 @@ export const SharePdfModal: React.FC<SharePdfModalProps> = ({
                 <span className="font-bold text-slate-900 font-mono whitespace-nowrap">
                   {emissionsAvoided > 0 && emissionsAvoided < 1
                     ? `${Math.round(emissionsAvoided * 1000).toLocaleString()} kg CO2e`
-                    : `${emissionsAvoided.toFixed(2)} tCO2e`}
+                    : `${formatLedgerTons(emissionsAvoided)} tCO2e`}
                 </span>
               </div>
             </div>

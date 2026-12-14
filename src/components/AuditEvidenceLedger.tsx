@@ -6,6 +6,7 @@ import {
   buildAuditTrailCsv,
   calculateAuditRecordCo2eTonnes,
 } from '../utils/documentScannerMapper';
+import { formatFixedWithCommas } from '../utils/formatters';
 import { Download, FileCheck2, Trash2 } from 'lucide-react';
 
 interface AuditEvidenceLedgerProps {
@@ -136,7 +137,7 @@ export const AuditEvidenceLedger: React.FC<AuditEvidenceLedgerProps> = ({
                       {rec.materialCategories.join(' · ')}
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold whitespace-nowrap">
-                      {rec.verifiedTonnes.toFixed(3)} t
+                      {formatFixedWithCommas(rec.verifiedTonnes, 3)} t
                     </td>
                     <td className="py-2.5 px-3 text-center whitespace-nowrap">
                       <span
@@ -150,7 +151,7 @@ export const AuditEvidenceLedger: React.FC<AuditEvidenceLedgerProps> = ({
                       </span>
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-emerald-900 whitespace-nowrap">
-                      {co2e.toFixed(3)} tCO2e
+                      {formatFixedWithCommas(co2e, 3)} tCO2e
                     </td>
                     <td className="py-2.5 px-3 text-center no-print">
                       <button
@@ -173,14 +174,14 @@ export const AuditEvidenceLedger: React.FC<AuditEvidenceLedgerProps> = ({
                   Audit Ledger Totals ({records.length} Document{records.length === 1 ? '' : 's'})
                 </td>
                 <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">
-                  {totalTonnes.toFixed(3)} t
+                  {formatFixedWithCommas(totalTonnes, 3)} t
                 </td>
                 <td className="py-2.5 px-3 text-center font-sans text-slate-600">
                   {records.filter((r) => r.complianceStatus === 'Verified').length}/
                   {records.length} Verified
                 </td>
                 <td className="py-2.5 px-3 text-right tabular-nums text-emerald-900 whitespace-nowrap">
-                  {totalCo2e.toFixed(3)} tCO2e
+                  {formatFixedWithCommas(totalCo2e, 3)} tCO2e
                 </td>
                 <td className="py-2.5 px-3 no-print" />
               </tr>

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ReportParties } from '../types/report';
 import { HazardousWasteEntry } from '../types/hazardous';
 import { calculateHazardousSummary } from '../utils/hazardousCalculator';
-import { formatKgValue, formatProportionalCount } from '../utils/formatters';
+import { formatKgValue, formatProportionalCount, formatFixedWithCommas, formatLedgerTons } from '../utils/formatters';
 import { HazardousReportSection } from './HazardousReportSection';
 import {
   MethodologyVersionStampBanner,
@@ -47,8 +47,8 @@ export const HazardousReportPreview: React.FC<HazardousReportPreviewProps> = ({
   const handleCopySummary = () => {
     const genDisplay =
       summary.totalGeneratedTons > 0 && summary.totalGeneratedTons < 1
-        ? `${formatKgValue(summary.totalGeneratedKg)} kg (${summary.totalGeneratedTons.toFixed(3)} t)`
-        : `${summary.totalGeneratedTons.toFixed(2)} tonnes (${formatKgValue(summary.totalGeneratedKg)} kg)`;
+        ? `${formatKgValue(summary.totalGeneratedKg)} kg (${formatFixedWithCommas(summary.totalGeneratedTons, 3)} t)`
+        : `${formatLedgerTons(summary.totalGeneratedTons)} tonnes (${formatKgValue(summary.totalGeneratedKg)} kg)`;
 
     const text = `SOUTH AFRICAN HAZARDOUS WASTE & CONTROLLED STREAM REPORT
 Issuing Contractor: ${parties.recyclerName.trim() || NOT_PROVIDED}
@@ -60,8 +60,8 @@ Date Generated: ${parties.reportDate}
 
 ISOLATED HAZARDOUS WASTE TOTALS (NEM:WA / GN R.633–R.635):
 - Total Hazardous Generated: ${genDisplay}
-- Diverted / Recovered / Treated: ${summary.totalDivertedTons.toFixed(3)} t (${summary.hazardousDiversionRatePct.toFixed(1)}%)
-- Hazardous Landfill / Residue: ${summary.totalLandfilledTons.toFixed(3)} t (0 recovery credit)
+- Diverted / Recovered / Treated: ${formatFixedWithCommas(summary.totalDivertedTons, 3)} t (${summary.hazardousDiversionRatePct.toFixed(1)}%)
+- Hazardous Landfill / Residue: ${formatFixedWithCommas(summary.totalLandfilledTons, 3)} t (0 recovery credit)
 - Chain-of-Custody Complete: ${summary.complianceCompleteCount}/${summary.totalEntriesCount} (${summary.complianceFlaggedCount} flagged)
 - Modeled Recovery Estimates (Not Measured Meter Data): ${formatProportionalCount(summary.totalModeledCo2eAvoidedKg)} kg CO2e avoided | ${formatProportionalCount(summary.totalModeledEnergyRecoveredKwh)} kWh
 

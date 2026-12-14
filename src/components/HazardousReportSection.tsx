@@ -6,7 +6,7 @@ import {
   isValidHazText,
   isValidHazFile,
 } from '../utils/hazardousCalculator';
-import { formatLedgerTons, formatProportionalCount } from '../utils/formatters';
+import { formatLedgerTons, formatProportionalCount, formatFixedWithCommas } from '../utils/formatters';
 import { HazardousAnalyticsCharts } from './HazardousAnalyticsCharts';
 import {
   MeasuredPrimaryBadge,
@@ -54,7 +54,7 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
 
   const formatMassSubtext = (kg: number, tons: number) =>
     tons > 0 && tons < 1
-      ? `${tons.toFixed(3)} metric tons`
+      ? `${formatFixedWithCommas(tons, 3)} metric tonnes`
       : `${formatKgVal(kg)} kg`;
 
   return (
@@ -106,7 +106,7 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
           </p>
           <span className="text-[10px] text-slate-500 font-mono mt-1 block break-words">
             {isSubOneTonne
-              ? `${summary.totalGeneratedTons.toFixed(3)} metric tons`
+              ? `${formatFixedWithCommas(summary.totalGeneratedTons, 3)} metric tonnes`
               : `${formatKgVal(summary.totalGeneratedKg)} kg`}
           </span>
           <MeasuredPrimaryBadge className="mt-1.5" />
@@ -249,7 +249,7 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
                 {formatMassDisplay(summary.totalGeneratedKg, summary.totalGeneratedTons)}
               </span>
               <span className="block text-[10px] text-slate-500 mt-0.5">
-                {summary.totalDivertedTons.toFixed(3)} t diverted · {summary.totalLandfilledTons.toFixed(3)} t landfilled (never blended)
+                {formatFixedWithCommas(summary.totalDivertedTons, 3)} t diverted · {formatFixedWithCommas(summary.totalLandfilledTons, 3)} t landfilled (never blended)
               </span>
             </div>
           )}
@@ -282,7 +282,7 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
                   Mass Formula: {m.conversionFormulaText}
                 </div>
                 <div className="font-mono text-[10px] text-slate-700">
-                  Mass Balance: Diverted {formatKgVal(m.divertedKg)} kg ({m.divertedTons.toFixed(3)} t) | Landfilled/Residue {formatKgVal(m.landfilledKg)} kg ({m.landfilledTons.toFixed(3)} t)
+                  Mass Balance: Diverted {formatKgVal(m.divertedKg)} kg ({formatFixedWithCommas(m.divertedTons, 3)} t) | Landfilled/Residue {formatKgVal(m.landfilledKg)} kg ({formatFixedWithCommas(m.landfilledTons, 3)} t)
                 </div>
                 <div className="text-[10px] text-slate-600">
                   Equivalency Basis (Modeled Estimate): {m.modeledFactorBasis}
@@ -344,7 +344,7 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
                     </span>
                     <span className="block text-[10px] text-slate-600 font-mono mt-0.5">
                       {m.hasPartialLandfillSplit
-                        ? `Diverted: ${formatKgVal(m.divertedKg)} kg (${m.divertedTons.toFixed(3)} t)`
+                        ? `Diverted: ${formatKgVal(m.divertedKg)} kg (${formatFixedWithCommas(m.divertedTons, 3)} t)`
                         : m.isLandfilled
                         ? 'Disposal (0% diverted · 0 credit)'
                         : '100% Diverted / Treated'}
@@ -352,14 +352,14 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
                     {m.hasPartialLandfillSplit && (
                       <span className="block text-[10px] text-amber-900 font-mono">
                         Residue/Landfill: {formatKgVal(m.landfilledKg)} kg (
-                        {m.landfilledTons.toFixed(3)} t · 0 credit)
+                        {formatFixedWithCommas(m.landfilledTons, 3)} t · 0 credit)
                       </span>
                     )}
                   </td>
 
                   <td className="py-2.5 px-3 text-right font-mono tabular-nums">
                     <span className="font-bold text-slate-900 block whitespace-nowrap">
-                      {formatKgVal(m.massKg)} kg ({m.massTons.toFixed(3)} t)
+                      {formatKgVal(m.massKg)} kg ({formatFixedWithCommas(m.massTons, 3)} t)
                     </span>
                     <span className="block font-sans text-[10px] text-slate-500">
                       {m.isModeledVolumeConversion
@@ -470,13 +470,13 @@ export const HazardousReportSection: React.FC<HazardousReportSectionProps> = ({
               </td>
               <td className="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">
                 {formatKgVal(summary.totalGeneratedKg)} kg (
-                {summary.totalGeneratedTons.toFixed(3)} t)
+                {formatFixedWithCommas(summary.totalGeneratedTons, 3)} t)
               </td>
               <td className="py-2.5 px-3 text-emerald-900 tabular-nums" colSpan={2}>
                 Diverted: {formatKgVal(summary.totalDivertedKg)} kg (
-                {summary.totalDivertedTons.toFixed(3)} t) · Landfilled/Residue:{' '}
+                {formatFixedWithCommas(summary.totalDivertedTons, 3)} t) · Landfilled/Residue:{' '}
                 {formatKgVal(summary.totalLandfilledKg)} kg (
-                {summary.totalLandfilledTons.toFixed(3)} t)
+                {formatFixedWithCommas(summary.totalLandfilledTons, 3)} t)
               </td>
               <td className="py-2.5 px-3 text-center font-sans">
                 {summary.complianceCompleteCount}/{summary.totalEntriesCount} Complete

@@ -204,8 +204,8 @@ export const EprExposureReportPreview: React.FC<EprExposureReportPreviewProps> =
                 : 'text-amber-800'
             }`}
           >
-            {summary.totalGapVsTargetTons >= 0 ? '+' : ''}
-            {formatLedgerTons(summary.totalGapVsTargetTons)} t
+            {summary.totalGapVsTargetTons >= 0 ? '+' : '−'}
+            {formatLedgerTons(Math.abs(summary.totalGapVsTargetTons))} t
           </span>
           <span className="text-[10px] text-slate-600 block">
             Target: {formatLedgerTons(summary.totalTargetTonnes)} t (
@@ -324,8 +324,8 @@ export const EprExposureReportPreview: React.FC<EprExposureReportPreviewProps> =
                         : 'text-amber-800'
                     }`}
                   >
-                    {calc.gapVsTargetTons >= 0 ? '+' : ''}
-                    {formatLedgerTons(calc.gapVsTargetTons)} t
+                    {calc.gapVsTargetTons >= 0 ? '+' : '−'}
+                    {formatLedgerTons(Math.abs(calc.gapVsTargetTons))} t
                   </td>
                   <td className="py-2 px-2.5 text-right font-mono tabular-nums">
                     {calc.recoveryVsPomPercent !== null
@@ -369,8 +369,8 @@ export const EprExposureReportPreview: React.FC<EprExposureReportPreviewProps> =
                       : 'text-amber-800'
                   }`}
                 >
-                  {summary.totalGapVsTargetTons >= 0 ? '+' : ''}
-                  {formatLedgerTons(summary.totalGapVsTargetTons)} t
+                  {summary.totalGapVsTargetTons >= 0 ? '+' : '−'}
+                  {formatLedgerTons(Math.abs(summary.totalGapVsTargetTons))} t
                 </td>
                 <td className="py-2.5 px-2.5 text-right font-mono tabular-nums">
                   {summary.overallRecoveryVsPomPercent !== null
@@ -553,7 +553,7 @@ export const EprExposureReportPreview: React.FC<EprExposureReportPreviewProps> =
                       {isSelected ? ' (Selected)' : ''}
                     </td>
                     <td className="py-1.5 px-2.5 text-right font-mono tabular-nums">
-                      {delta < 0 ? '-' : '+'}
+                      {delta < 0 ? '−' : '+'}
                       {formatZarCurrency(Math.abs(delta))}
                     </td>
                     <td className="py-1.5 px-2.5 text-right font-mono tabular-nums text-slate-900">

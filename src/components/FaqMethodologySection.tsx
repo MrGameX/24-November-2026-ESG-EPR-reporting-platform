@@ -179,16 +179,16 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
           {/* Q1 */}
           <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-2.5 avoid-break">
             <h3 className="text-sm font-bold text-slate-950">
-              Q1: How does the system guarantee mass-balance accuracy across departments?
+              Q1: How does the system enforce consistent mass-balance calculation rules across departments?
             </h3>
             <p className="text-xs text-slate-700 leading-relaxed">
               All operational inputs pass through a <strong>single deterministic calculation pass</strong> whenever data is entered or modified. Before any environmental or socio-economic totals are aggregated, each material row is sanitized (negative or blank gross weights default to zero) and contamination/rejection deductions are strictly clamped between 0% and 100%:
             </p>
             <div className="bg-white px-4 py-2.5 rounded-xl border border-slate-200 font-mono text-xs text-slate-900 font-semibold">
-              Net Recycled Tons = [Gross kg × (1 - Contamination %)] / 1,000
+              Net Recycled Tonnes = [Gross kg × (1 − Contamination %)] / 1,000
             </div>
             <p className="text-xs text-slate-700 leading-relaxed">
-              Because <strong>Operational Recovery</strong> (gross weight, sorting losses, and net baled mass), <strong>Compliance & Diversion</strong> (SAWIC codes, Tier 1 substantiation score, and Scope 3 / airspace outputs), and <strong>Financial / EPR Socio-Economic ("S" Pillar)</strong> views all read directly from the exact same <code className="font-mono bg-slate-200/60 px-1.5 py-0.5 rounded text-slate-900">netRecycledTons</code> array and line-item dataset, cross-departmental discrepancies and duplicate spreadsheet errors are eliminated.
+              Because <strong>Operational Recovery</strong> (gross weight, sorting losses, and net baled mass), <strong>Compliance & Diversion</strong> (SAWIC codes, Tier 1 substantiation score, and Scope 3 / airspace outputs), and <strong>Financial / EPR Socio-Economic ("S" Pillar)</strong> views all read directly from the exact same <code className="font-mono bg-slate-200/60 px-1.5 py-0.5 rounded text-slate-900">netRecycledTons</code> array and line-item dataset, cross-departmental discrepancies and manual spreadsheet formula drift are minimized.
             </p>
           </div>
 
@@ -238,7 +238,7 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
                     <th className="py-2.5 px-3 text-right text-emerald-800 whitespace-nowrap">Scope 3 Carbon (tCO2e/t)</th>
                     <th className="py-2.5 px-3 text-right">Electricity (kWh / MWh per t)</th>
                     <th className="py-2.5 px-3 text-right">Water Conserved (L/t)</th>
-                    <th className="py-2.5 px-3 text-right">Trees Spared (/t)</th>
+                    <th className="py-2.5 px-3 text-right">Trees Spared (trees/t)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-mono text-slate-800">
@@ -289,6 +289,9 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
                 </tbody>
               </table>
             </div>
+            <p className="text-[11px] text-slate-600 leading-relaxed">
+              Note: &apos;0&apos; indicates streams without a direct tree-preservation equivalency in the v1.2 benchmark table; per-tonne multipliers represent fixed v1.2 lookup constants calibrated to the cited frameworks.
+            </p>
           </div>
 
           {/* Q4 */}
@@ -343,7 +346,7 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
                 <strong>HDPE / LDPE / PP Plastics (<span className="font-mono">GW 51 - Plastics - Polyolefins</span> — Polyco):</strong> Rigid HDPE, LDPE flexible film, and PP are grouped under polyolefin factors (<span className="font-mono whitespace-nowrap">1.55 tCO2e/t</span>; <span className="font-mono whitespace-nowrap">5,100 kWh/t</span>) for <strong>Polyco</strong>-aligned tracking (extensible to <span className="font-mono">GW 51-01..04</span> resin sub-codes).
               </li>
               <li>
-                <strong>Glass (<span className="font-mono">GW 52</span> — TGRC), Metals (<span className="font-mono">GW 53</span> — MetPac-SA) &amp; Decontaminated WEEE (<span className="font-mono">GW 18</span> — eWASA):</strong> Glass cullet (<span className="font-mono">0.35 tCO2e/t</span>), Non-Ferrous Aluminium (<span className="font-mono">9.20 tCO2e/t</span>) vs. Ferrous Steel/Tin (<span className="font-mono">1.80 tCO2e/t</span>), and decontaminated non-hazardous WEEE (<span className="font-mono">2.40 tCO2e/t</span>; note SAWIS <span className="font-mono">GW 54</span> is Tyres, whereas hazardous WEEE uses <span className="font-mono">HW 04/18</span>) are kept separate for downstream reconciliation.
+                <strong>Glass (<span className="font-mono">GW 52</span> — TGRC), Metals (<span className="font-mono">GW 53</span> — MetPac-SA) &amp; Decontaminated WEEE (<span className="font-mono">GW 18</span> — eWASA):</strong> Glass cullet (<span className="font-mono">0.35 tCO2e/t</span>), Non-Ferrous Aluminium (<span className="font-mono">9.20 tCO2e/t</span>) vs. Ferrous Steel/Tin (<span className="font-mono">1.80 tCO2e/t</span>), and decontaminated non-hazardous WEEE (<span className="font-mono">2.40 tCO2e/t</span>; note SAWIS <span className="font-mono">GW 54</span> is Tyres, whereas unstripped hazardous WEEE uses <span className="font-mono">HW19</span> and extracted battery/lamp residues use <span className="font-mono">HW 04</span>) are kept separate for downstream reconciliation.
               </li>
               <li>
                 <strong>Clean Textiles &amp; Cotton (<span className="font-mono">GW 10 / GW 99</span> — No Mandatory SA PRO Yet):</strong> Applies strictly to clean, uncontaminated pre-consumer off-cuts or dry garments verified by an off-taker slip (industrial rag/insulation downcycling or reuse; <span className="font-mono">2.10 tCO2e/t</span> modeled benchmark). Oil- or solvent-contaminated rags must be logged in the Hazardous Waste Portal (<span className="font-mono">HW 03</span>).
@@ -409,7 +412,7 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
                 <strong>South African Statutory Classification:</strong> Entries capture SAWIC codes (<strong>HW 01–HW 99</strong>), Hazard Ratings (<strong>1–4</strong>), and Landfill Assessment Types (<strong>Type 0–4</strong>) aligned with <strong>NEM:WA (Act 59 of 2008)</strong>, <strong>GN R.633</strong> (Waste Classification and Management Regulations), <strong>GN R.634</strong> (Disposal to Landfill), and <strong>GN R.635</strong> (Assessment of Waste for Landfill Disposal).
               </li>
               <li>
-                <strong>Transparent Unit Conversions:</strong> Direct scale inputs (<span className="font-mono">kg</span> or <span className="font-mono">tonnes × 1,000</span>) are marked as Direct Scale Weights. Volume inputs (<span className="font-mono">litres</span>) multiply by an explicit, user-editable density factor (<span className="font-mono">kg/L</span>) and are flagged as a <strong>Modeled Density Conversion</strong>.
+                <strong>Transparent Unit Conversions:</strong> Direct scale inputs (<span className="font-mono">kg</span> or <span className="font-mono">tonnes (1,000 kg)</span>) are marked as Direct Scale Weights. Volume inputs (<span className="font-mono">litres</span>) multiply by an explicit, user-editable density factor (<span className="font-mono">kg/L</span>) and are flagged as a <strong>Modeled Density Conversion</strong>.
               </li>
               <li>
                 <strong>Zero Blending &amp; Modeled Estimates:</strong> Hazardous generated mass, diverted/recovered/treated mass, landfilled disposal mass, and % hazardous recovery are calculated separately from dry-waste diversion. Any resource/CO2e estimates on recovery routes are explicitly labeled as <strong>Modeled Estimates (not measured meter data)</strong>, and landfill disposal receives 0 recovery credit.
@@ -430,7 +433,7 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-xs text-slate-700 leading-relaxed">
               <li>
-                <strong>Duplicate Ticket Guardrail:</strong> The Audit Evidence Ledger normalizes every scanned or logged Document # (weighbridge ticket, manifest, or SDC number) and blocks duplicate submissions across both Recyclables and Hazardous Waste streams to prevent double-counting of diverted tonnage.
+                <strong>Duplicate Ticket Guardrail:</strong> The Audit Evidence Ledger normalizes every scanned or logged Document # (weighbridge ticket, manifest, or SDC number) and blocks duplicate submissions within the active workspace dataset (and any saved/loaded project state) across both Recyclables and Hazardous Waste streams to prevent accidental double-counting within a reporting batch.
               </li>
               <li>
                 <strong>Weight &amp; Contamination Auditability:</strong> Only <em>Net Recycled Tonnes</em> (after deducting sorting/moisture losses) feed environmental claims, while Tier 1 Substantiated Weight is strictly separated from Tier 2 Self-Reported weights.
@@ -464,7 +467,7 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
                 <strong>1,000 kg Metric Tonnes Only:</strong> While <strong>US EPA WARM v16</strong> natively publishes factors per US short ton (<span className="font-mono">907.185 kg</span>), South African weighbridges and SAWIC operate exclusively in <strong>metric tonnes (<span className="font-mono">1,000 kg</span>)</strong>. All WARM-derived benchmarks in this system are harmonized to metric tonnes (<span className="font-mono">× 1.10231</span>) alongside <strong>UK DESNZ/DEFRA</strong> metric factors.
               </li>
               <li>
-                <strong>DFFE Grid Factor Reconciled (0.960 vs. 0.931 tCO2e/MWh):</strong> In DFFE&apos;s <em>South African Grid Emission Factors Report</em>, the <strong>2024 edition</strong> publishes a National Grid Generation Emission Factor (NGGEF) of <span className="font-mono font-semibold">0.960 tCO2e/MWh</span> (<span className="font-mono">0.960 kg CO2e/kWh</span>; Domestic Generation <span className="font-mono">0.994</span>; DLGEF <span className="font-mono">0.071</span>), whereas the prior <strong>2022 edition</strong> published <span className="font-mono font-semibold">0.931 tCO2e/MWh</span> (<span className="font-mono">~0.93 kg CO2e/kWh</span>). This engine aligns directly with the official DFFE South African grid intensity (far more accurate for SA&apos;s coal-heavy grid than generic US ~0.39 or UK ~0.21 factors).
+                <strong>DFFE Grid Factor Reconciled (0.960 vs. 0.931 tCO2e/MWh):</strong> In DFFE&apos;s <em>South African Grid Emission Factors Report</em>, the <strong>2024 edition</strong> publishes a National Grid Generation Emission Factor (NGGEF) of <span className="font-mono font-semibold">0.960 tCO2e/MWh</span> (<span className="font-mono">0.960 kg CO2e/kWh</span>; Domestic Generation <span className="font-mono">0.994</span>; DLGEF <span className="font-mono">0.071</span>), whereas the prior <strong>2022 edition</strong> published <span className="font-mono font-semibold">0.931 tCO2e/MWh</span> (<span className="font-mono">0.931 kg CO2e/kWh</span>). This engine aligns directly with the official DFFE South African grid intensity (far more accurate for SA&apos;s coal-heavy grid than generic US ~0.39 or UK ~0.21 factors).
               </li>
             </ul>
           </div>
@@ -475,7 +478,7 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
               Q12: How are client privacy (POPIA), IFRS S2 4-pillar readiness, international standards, and non-affiliation handled?
             </h3>
             <p className="text-xs text-slate-700 leading-relaxed">
-              This platform operates as a <strong>zero-login client workspace</strong> processing operational weighbridge tickets, site names, and documentary scans strictly within the user&apos;s session—no personal ID numbers or bank accounts of informal reclaimers are collected (supporting <strong>POPIA</strong> data-minimization principles). While calibrated primarily for the <strong>South African market</strong>, all mass-balance and GHG Protocol Scope 3 Category 5 outputs remain compatible with international frameworks (<strong>ISO 14064-1</strong>, <strong>GRI 306</strong>, and <strong>IFRS S1/S2</strong>).
+              Built as a <strong>zero-login client/session workspace</strong>, RecyTrack processes operational weighbridge tickets, site names, and documentary scans within the user&apos;s active session without requiring a centralized personal-data database—avoiding collection of personal ID numbers or bank accounts of informal reclaimers (supporting <strong>POPIA</strong> data-minimization principles). While calibrated primarily for the <strong>South African market</strong>, all mass-balance and GHG Protocol Scope 3 Category 5 outputs remain compatible with international frameworks (<strong>ISO 14064-1</strong>, <strong>GRI 306</strong>, and <strong>IFRS S1/S2</strong>).
             </p>
             <div className="bg-white p-3 rounded-xl border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
               <strong className="text-slate-900">Indicative IFRS S2 Readiness Score (0%–100%):</strong> Evaluates four equal-weighted pillars dynamically from active session inputs—<strong>Governance</strong> (25%: client/recycler parties, reference #, operations sign-off, ≥50% Tier 1 proof), <strong>Risk Management</strong> (25%: physical climate/supply disruptions &amp; PRO tariff stress modeling), <strong>Metrics</strong> (25%: active metric tonnes, Scope 3 intensity/t &amp; ≥50% Tier 1 proof), and <strong>Targets</strong> (25%: Placed on Market &amp; Section 18 recovery Target % configured)—strictly as an internal disclosure-readiness indicator, not formal assurance. The platform is an independent reporting aid and is <strong>not officially affiliated with, endorsed by, or licensed by DFFE, SAWIC/SAWIS, UK DESNZ/DEFRA, US EPA, SANAS, or any South African PRO</strong>.
@@ -488,7 +491,7 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
               Q13: Why does the standalone E-Waste (WEEE) module separate De-Polluted GW18 (GW1801–GW1804) from Hazardous HW19, and deduct Portable Batteries and Lighting before calculating PRO targets?
             </h3>
             <p className="text-xs text-slate-700 leading-relaxed">
-              Under South Africa&apos;s <strong>NEM:WA Waste Classification and Management Regulations (GN R.634 &amp; GN R.635)</strong>, unstripped whole electronics (<span className="font-mono">HW19</span>) containing lithium-ion or lead-acid batteries, mercury backlights/lamps, CRT leaded glass, PCB capacitors, or BFR plastics are landfill-prohibited and receive strictly <strong>0% landfill diversion credit</strong> and <strong>0 tCO2e credit</strong> until physically de-polluted, reclassified to <span className="font-mono">GW18</span>, and backed by calibrated weighbridge and beneficiation/safe disposal certificates. Furthermore, because <strong>Portable Batteries</strong> and <strong>Fluorescent/LED Lighting</strong> fall under separate Section 18 EPR Notices, deducting their extracted mass from parent <span className="font-mono">GW18</span>/<span className="font-mono">HW19</span> batches ensures <strong>GN R.1185</strong> EEE equipment-size targets (Small &lt; 50 cm, Medium 50–100 cm, Large &gt; 100 cm) reconcile without double-counting, while separated hazardous residues auto-route to the Hazardous Waste Portal (Class A disposal, 0% diversion credit).
+              Under South Africa&apos;s <strong>NEM:WA Waste Classification and Management Regulations (GN R.634 &amp; GN R.635)</strong>, unstripped whole electronics (<span className="font-mono">HW19</span>) containing lithium-ion or lead-acid batteries, mercury backlights/lamps, CRT leaded glass, PCB capacitors, or BFR plastics are landfill-prohibited and receive strictly <strong>0% landfill diversion credit</strong> and <strong>0 tCO2e credit</strong> until physically de-polluted, reclassified to <span className="font-mono">GW18</span>, and backed by calibrated weighbridge and beneficiation/safe disposal certificates. Furthermore, because <strong>Portable Batteries</strong> and <strong>Fluorescent/LED Lighting</strong> fall under separate Section 18 EPR Notices, deducting their extracted mass from parent <span className="font-mono">GW18</span>/<span className="font-mono">HW19</span> batches ensures <strong>GN R.1185</strong> EEE equipment-size targets (<span className="whitespace-nowrap">Small &lt; 50 cm</span>, <span className="whitespace-nowrap">Medium 50–100 cm</span>, <span className="whitespace-nowrap">Large &gt; 100 cm</span>) reconcile without double-counting, while separated hazardous residues auto-route to the Hazardous Waste Portal (Class A disposal, 0% diversion credit).
             </p>
           </div>
 
@@ -498,7 +501,7 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
               Q14: How are WEEE landfill airspace savings (0.15–0.35 t/m3) and component-level embodied-carbon offsets calculated for South Africa?
             </h3>
             <p className="text-xs text-slate-700 leading-relaxed">
-              Because discarded electrical equipment occupies substantial landfill volume relative to mass, airspace avoidance is calibrated by equipment size: <strong>Small Equipment (&lt; 50 cm) = 0.35 t/m3</strong>, <strong>Medium Equipment (50–100 cm) = 0.25 t/m3</strong>, and <strong>Large Equipment (&gt; 100 cm) = 0.15 t/m3</strong> (<span className="font-mono">Airspace m3 = Credited De-Polluted Tonnes ÷ Bulk Density</span>). Component-level embodied-carbon avoidance (<strong>DFFE 2024 NGGEF 0.960 tCO2e/MWh</strong>, <strong>IPCC 2006</strong>, <strong>WARM v16 metric-adjusted</strong> &amp; <strong>UNEP/eWASA</strong> primary metal displacement) is applied exclusively to verified de-polluted <span className="font-mono">GW18</span> outputs—including Ferrous Steel (1.80 tCO2e/t), Copper (4.20 tCO2e/t), Aluminium (9.20 tCO2e/t), Precious-Metal PCBs (16.50 tCO2e/t), ABS (2.35 tCO2e/t), HIPS (2.10 tCO2e/t), and PC/Clean Glass (1.45 tCO2e/t)—with 0.00 tCO2e/t assigned to Class A hazardous residues and processing fluff.
+              Because discarded electrical equipment occupies substantial landfill volume relative to mass, airspace avoidance is calibrated by equipment size: <strong>Small Equipment (&lt; 50 cm) = 0.35 t/m3</strong>, <strong>Medium Equipment (50–100 cm) = 0.25 t/m3</strong>, and <strong>Large Equipment (&gt; 100 cm) = 0.15 t/m3</strong> (<span className="font-mono">Airspace Saved (m³) = Credited De-Polluted Tonnes / Bulk Density (t/m³)</span>). Component-level embodied-carbon avoidance (<strong>DFFE 2024 NGGEF 0.960 tCO2e/MWh</strong>, <strong>IPCC 2006</strong>, <strong>WARM v16 metric-adjusted</strong> &amp; <strong>UNEP/eWASA</strong> primary metal displacement) is applied exclusively to verified de-polluted <span className="font-mono">GW18</span> outputs—including Ferrous Steel (1.80 tCO2e/t), Copper (4.20 tCO2e/t), Aluminium (9.20 tCO2e/t), Precious-Metal PCBs (16.50 tCO2e/t), ABS (2.35 tCO2e/t), HIPS (2.10 tCO2e/t), and PC/Clean Glass (1.45 tCO2e/t)—with 0.00 tCO2e/t assigned to Class A hazardous residues and processing fluff.
             </p>
           </div>
 
@@ -543,7 +546,7 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              An external reviewer or PRO validation team can verify every figure below with a standard calculator. Suppose a commercial client logs <strong>1,000.00 metric tons (1,000,000 kg)</strong> split across Paper & Cardboard (600 t), PET Plastic (250 t), and HDPE/LDPE/PP Plastics (150 t):
+              An external reviewer or PRO validation team can verify every figure below with a standard calculator. Suppose a commercial client logs <strong>1,000.00 metric tonnes (1,000,000 kg)</strong> split across Paper & Cardboard (600 t), PET Plastic (250 t), and HDPE/LDPE/PP Plastics (150 t):
             </p>
           </div>
 
@@ -563,25 +566,25 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
               <tbody className="divide-y divide-slate-100 font-mono text-slate-800">
                 <tr>
                   <td className="py-2 px-3 font-sans font-semibold text-slate-900">Paper & Cardboard (GW 50)</td>
-                  <td className="py-2 px-3 text-right">600.00 t</td>
-                  <td className="py-2 px-3 text-right text-slate-500">5.0% (30.00 t)</td>
-                  <td className="py-2 px-3 text-right font-bold text-emerald-800">570.00 t</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">600.00 t</td>
+                  <td className="py-2 px-3 text-right text-slate-500 whitespace-nowrap">5.0% (30.00 t)</td>
+                  <td className="py-2 px-3 text-right font-bold text-emerald-800 whitespace-nowrap">570.00 t</td>
                   <td className="py-2 px-3 font-sans text-slate-600">Formal Collection (R 0.00)</td>
                   <td className="py-2 px-3 font-sans text-emerald-800 font-semibold">Tier 1 (WB-2026-1001)</td>
                 </tr>
                 <tr>
                   <td className="py-2 px-3 font-sans font-semibold text-slate-900">PET Plastic (GW 51 - PET)</td>
-                  <td className="py-2 px-3 text-right">250.00 t</td>
-                  <td className="py-2 px-3 text-right text-slate-500">7.0% (17.50 t)</td>
-                  <td className="py-2 px-3 text-right font-bold text-emerald-800">232.50 t</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">250.00 t</td>
+                  <td className="py-2 px-3 text-right text-slate-500 whitespace-nowrap">7.0% (17.50 t)</td>
+                  <td className="py-2 px-3 text-right font-bold text-emerald-800 whitespace-nowrap">232.50 t</td>
                   <td className="py-2 px-3 font-sans text-slate-600">Informal Reclaimers (R 750,000)</td>
                   <td className="py-2 px-3 font-sans text-emerald-800 font-semibold">Tier 1 (SDC-2026-2002)</td>
                 </tr>
                 <tr>
                   <td className="py-2 px-3 font-sans font-semibold text-slate-900">HDPE / LDPE / PP (GW 51 - Poly)</td>
-                  <td className="py-2 px-3 text-right">150.00 t</td>
-                  <td className="py-2 px-3 text-right text-slate-500">6.0% (9.00 t)</td>
-                  <td className="py-2 px-3 text-right font-bold text-emerald-800">141.00 t</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">150.00 t</td>
+                  <td className="py-2 px-3 text-right text-slate-500 whitespace-nowrap">6.0% (9.00 t)</td>
+                  <td className="py-2 px-3 text-right font-bold text-emerald-800 whitespace-nowrap">141.00 t</td>
                   <td className="py-2 px-3 font-sans text-slate-600">SMME Buy-Back (R 360,000)</td>
                   <td className="py-2 px-3 font-sans text-slate-500">Tier 2 (Self-Reported)</td>
                 </tr>
@@ -589,9 +592,9 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
               <tfoot className="bg-slate-50 font-mono font-bold text-slate-900 border-t border-slate-200">
                 <tr>
                   <td className="py-2 px-3 font-sans uppercase text-slate-700">Mass-Balance Totals</td>
-                  <td className="py-2 px-3 text-right">1,000.00 t</td>
-                  <td className="py-2 px-3 text-right text-slate-600">5.65% (56.50 t)</td>
-                  <td className="py-2 px-3 text-right text-emerald-800">943.50 t</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">1,000.00 t</td>
+                  <td className="py-2 px-3 text-right text-slate-600 whitespace-nowrap">5.65% (56.50 t)</td>
+                  <td className="py-2 px-3 text-right text-emerald-800 whitespace-nowrap">943.50 t</td>
                   <td className="py-2 px-3 font-sans">39.6% Informal/SMME · R 1,110,000</td>
                   <td className="py-2 px-3 font-sans text-emerald-800">85.1% Tier 1 (802.50 t)</td>
                 </tr>
@@ -615,43 +618,46 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
               <tbody className="divide-y divide-slate-100 text-slate-800">
                 <tr>
                   <td className="py-2 px-3 font-sans font-medium text-slate-900">Paper & Cardboard (570.00 t)</td>
-                  <td className="py-2 px-3 text-right">570 × 3.3 = 1,881.00</td>
-                  <td className="py-2 px-3 text-right font-semibold text-emerald-800">570 × 1.15 = 655.50</td>
-                  <td className="py-2 px-3 text-right">570 × 4,000 = 2,280,000</td>
-                  <td className="py-2 px-3 text-right">570 × 26,500 = 15,105,000</td>
-                  <td className="py-2 px-3 text-right">570 × 17 = 9,690</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">570 × 3.3 = 1,881.00</td>
+                  <td className="py-2 px-3 text-right font-semibold text-emerald-800 whitespace-nowrap">570 × 1.15 = 655.50</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">570 × 4,000 = 2,280,000</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">570 × 26,500 = 15,105,000</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">570 × 17 = 9,690</td>
                 </tr>
                 <tr>
                   <td className="py-2 px-3 font-sans font-medium text-slate-900">PET Plastic (232.50 t)</td>
-                  <td className="py-2 px-3 text-right">232.5 × 1.5 = 348.75</td>
-                  <td className="py-2 px-3 text-right font-semibold text-emerald-800">232.5 × 1.85 = 430.125</td>
-                  <td className="py-2 px-3 text-right">232.5 × 5,800 = 1,348,500</td>
-                  <td className="py-2 px-3 text-right">232.5 × 5,000 = 1,162,500</td>
-                  <td className="py-2 px-3 text-right">0</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">232.5 × 1.5 = 348.75</td>
+                  <td className="py-2 px-3 text-right font-semibold text-emerald-800 whitespace-nowrap">232.5 × 1.85 = 430.125</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">232.5 × 5,800 = 1,348,500</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">232.5 × 5,000 = 1,162,500</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">0</td>
                 </tr>
                 <tr>
                   <td className="py-2 px-3 font-sans font-medium text-slate-900">HDPE/LDPE/PP (141.00 t)</td>
-                  <td className="py-2 px-3 text-right">141 × 1.5 = 211.50</td>
-                  <td className="py-2 px-3 text-right font-semibold text-emerald-800">141 × 1.55 = 218.55</td>
-                  <td className="py-2 px-3 text-right">141 × 5,100 = 719,100</td>
-                  <td className="py-2 px-3 text-right">141 × 4,500 = 634,500</td>
-                  <td className="py-2 px-3 text-right">0</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">141 × 1.5 = 211.50</td>
+                  <td className="py-2 px-3 text-right font-semibold text-emerald-800 whitespace-nowrap">141 × 1.55 = 218.55</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">141 × 5,100 = 719,100</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">141 × 4,500 = 634,500</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">0</td>
                 </tr>
               </tbody>
               <tfoot className="bg-slate-50 font-bold text-slate-900 border-t border-slate-200">
                 <tr>
                   <td className="py-2 px-3 font-sans uppercase text-slate-700">Calculated Totals (943.50 t)</td>
-                  <td className="py-2 px-3 text-right">2,441.25 m3</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">2,441.25 m3</td>
                   <td className="py-2 px-3 text-right text-emerald-800 whitespace-nowrap">
                     1,304.17 tCO2e
                   </td>
                   <td className="py-2 px-3 text-right whitespace-nowrap">4,347,600 kWh (4,347.6 MWh)</td>
-                  <td className="py-2 px-3 text-right">16,902,000 L</td>
-                  <td className="py-2 px-3 text-right">9,690 trees</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">16,902,000 L</td>
+                  <td className="py-2 px-3 text-right whitespace-nowrap">9,690 trees</td>
                 </tr>
               </tfoot>
             </table>
           </div>
+          <p className="text-[11px] text-slate-600 leading-relaxed">
+            Note: Exact Scope 3 sum is 1,304.175 tCO2e, displayed to two decimal places (1,304.17 tCO2e).
+          </p>
 
           {/* WEEE Reference Appendix: Bulk Densities, Recovery Yields & DFFE/IPCC Multipliers */}
           <div className="space-y-3 pt-4 avoid-break">
@@ -716,7 +722,7 @@ export const FaqMethodologySection: React.FC<FaqMethodologySectionProps> = ({
                       0.00 (0% Credit)
                     </td>
                     <td className="py-1.5 px-3 text-slate-600">
-                      Routed to Class A Hazardous Disposal under NEM:WA GN R.634/R.635.
+                      0.00 tCO2e/t recovery credit assigned; routed to Class A Hazardous Disposal under NEM:WA GN R.634/R.635.
                     </td>
                   </tr>
                 </tbody>

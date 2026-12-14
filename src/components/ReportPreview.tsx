@@ -36,6 +36,7 @@ import {
   formatKgValue,
   formatZarCurrency,
   formatAirspaceM3,
+  formatFixedWithCommas,
 } from '../utils/formatters';
 import {
   Printer,
@@ -112,11 +113,11 @@ Date Generated: ${parties.reportDate}
 AUDITABLE OPERATIONAL KPIS:
 - Gross Collected Weight: ${grossText}
 - Net Recycled Weight: ${netText}
-- Tier 1 Substantiation Score: ${summary.tier1Percentage.toFixed(1)}% (${summary.tier1Tons > 0 && summary.tier1Tons < 1 ? `${formatKgValue(summary.tier1Tons * 1000)} kg` : `${summary.tier1Tons.toFixed(2)} tons`} evidence-backed · ${ifrsReadiness.confidenceLevel})
+- Tier 1 Substantiation Score: ${summary.tier1Percentage.toFixed(1)}% (${summary.tier1Tons > 0 && summary.tier1Tons < 1 ? `${formatKgValue(summary.tier1Tons * 1000)} kg` : `${formatLedgerTons(summary.tier1Tons)} tonnes`} evidence-backed · ${ifrsReadiness.confidenceLevel})
 - Indicative Scope 3 Emissions Avoided: ${co2Text}
-- Per-Tonne Executive Intensity: ${ifrsReadiness.perTonneIntensities.co2ePerTonne !== null ? `${ifrsReadiness.perTonneIntensities.co2ePerTonne.toFixed(2)} tCO2e/t` : '—'} | ${ifrsReadiness.perTonneIntensities.kwhPerTonne !== null ? `${Math.round(ifrsReadiness.perTonneIntensities.kwhPerTonne).toLocaleString()} kWh/t` : '—'} | ${ifrsReadiness.perTonneIntensities.litresPerTonne !== null ? `${Math.round(ifrsReadiness.perTonneIntensities.litresPerTonne).toLocaleString()} L/t` : '—'}
+- Per-Tonne Executive Intensity: ${ifrsReadiness.perTonneIntensities.co2ePerTonne !== null ? `${formatFixedWithCommas(ifrsReadiness.perTonneIntensities.co2ePerTonne, 2)} tCO2e/t` : '—'} | ${ifrsReadiness.perTonneIntensities.kwhPerTonne !== null ? `${Math.round(ifrsReadiness.perTonneIntensities.kwhPerTonne).toLocaleString()} kWh/t` : '—'} | ${ifrsReadiness.perTonneIntensities.litresPerTonne !== null ? `${Math.round(ifrsReadiness.perTonneIntensities.litresPerTonne).toLocaleString()} L/t` : '—'}
 - IFRS S2 Readiness Self-Check: ${ifrsReadiness.overallPercent}%
-- Grid Electricity Displaced: ${Math.round(summary.totalEnergySavedKwh).toLocaleString()} kWh (${summary.totalEnergySavedMwh.toFixed(summary.totalEnergySavedMwh > 0 && summary.totalEnergySavedMwh < 1 ? 3 : 1)} MWh)
+- Grid Electricity Displaced: ${Math.round(summary.totalEnergySavedKwh).toLocaleString()} kWh (${summary.totalEnergySavedMwh > 0 && summary.totalEnergySavedMwh < 1 ? summary.totalEnergySavedMwh.toFixed(3) : formatFixedWithCommas(summary.totalEnergySavedMwh, 1)} MWh)
 - Landfill Airspace Saved: ${formatAirspaceM3(summary.totalLandfillSpaceSavedM3)} m3
 
 ILLUSTRATIVE IMPACT EQUIVALENTS (BENCHMARK TRANSLATIONS):
@@ -126,7 +127,7 @@ ILLUSTRATIVE IMPACT EQUIVALENTS (BENCHMARK TRANSLATIONS):
 - Mature Trees Spared: ${formatProportionalCount(summary.treesSpared)} trees
 
 SOCIO-ECONOMIC IMPACT:
-- Informal / SMME Share: ${summary.informalPercentage.toFixed(1)}% (${summary.informalTons > 0 && summary.informalTons < 1 ? `${formatKgValue(summary.informalTons * 1000)} kg` : `${summary.informalTons.toFixed(2)} tons`})
+- Informal / SMME Share: ${summary.informalPercentage.toFixed(1)}% (${summary.informalTons > 0 && summary.informalTons < 1 ? `${formatKgValue(summary.informalTons * 1000)} kg` : `${formatLedgerTons(summary.informalTons)} tonnes`})
 - Total Direct Buy-Back Paid: ${formatZarCurrency(summary.totalBuyBackZar)}
 
 Actual mass totals derive from logged weighbridge tickets, manifests, and Safe Disposal Certificates (distinguishing Tier 2 self-reported entries).
@@ -323,7 +324,7 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
               )}
             </div>
             <span className="text-[11px] font-mono text-slate-500">
-              Net Calculation = Gross kg × (1 - Contamination %)
+              Net Recycled (kg) = Gross kg × (1 − Contamination %)
             </span>
           </div>
 
@@ -414,7 +415,7 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
               ) : (
                 <>
                   <p className="text-xl font-extrabold text-slate-900 font-mono tabular-nums mt-1 break-words">
-                    {summary.totalEnergySavedMwh.toFixed(1)}{' '}
+                    {formatFixedWithCommas(summary.totalEnergySavedMwh, 1)}{' '}
                     <span className="text-xs font-normal text-slate-500 whitespace-nowrap">MWh</span>
                   </p>
                   <span className="text-[10px] text-slate-500 mt-1 block break-words">
@@ -460,7 +461,10 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
                   </span>
                   <span className="font-mono font-extrabold text-emerald-800 tabular-nums text-sm">
                     {ifrsReadiness.perTonneIntensities.co2ePerTonne !== null
-                      ? ifrsReadiness.perTonneIntensities.co2ePerTonne.toFixed(2)
+                      ? formatFixedWithCommas(
+                          ifrsReadiness.perTonneIntensities.co2ePerTonne,
+                          2
+                        )
                       : '—'}
                   </span>
                 </div>
@@ -633,7 +637,7 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
                 {summary.paperCardboardNetTons > 0 && summary.paperCardboardNetTons < 1
                   ? `${Math.round(summary.paperCardboardNetTons * 1000).toLocaleString()} kg`
                   : `${formatLedgerTons(summary.paperCardboardNetTons)}t`}{' '}
-                paper/cardboard recovered (17 trees/ton PRASA).
+                paper/cardboard recovered (17 trees/t PRASA).
               </p>
             </div>
 
@@ -737,7 +741,7 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
                     {formatKgValue(summary.totalGrossTons * 1000)}
                   </td>
                   <td className="py-2.5 px-3 text-right tabular-nums text-slate-400">
-                    -
+                    —
                   </td>
                   <td className="py-2.5 px-3 text-right tabular-nums">
                     {formatKgValue(summary.totalNetTons * 1000)}
@@ -780,8 +784,8 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
               </p>
               <span className="text-xs text-slate-600 mt-1 block">
                 {summary.informalTons > 0 && summary.informalTons < 1
-                  ? `${Math.round(summary.informalTons * 1000).toLocaleString()} kg (${summary.informalTons.toFixed(3)} tons)`
-                  : `${summary.informalTons.toFixed(2)} tons`}{' '}
+                  ? `${Math.round(summary.informalTons * 1000).toLocaleString()} kg (${formatFixedWithCommas(summary.informalTons, 3)} tonnes)`
+                  : `${formatLedgerTons(summary.informalTons)} tonnes`}{' '}
                 collected via registered informal reclaimers and community buy-back depots.
               </span>
             </div>
@@ -808,8 +812,8 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
               <span className="text-xs text-slate-600 mt-1 block">
                 {summary.totalNetTons - summary.informalTons > 0 &&
                 summary.totalNetTons - summary.informalTons < 1
-                  ? `${Math.round((summary.totalNetTons - summary.informalTons) * 1000).toLocaleString()} kg (${(summary.totalNetTons - summary.informalTons).toFixed(3)} tons)`
-                  : `${Math.max(0, summary.totalNetTons - summary.informalTons).toFixed(2)} tons`}{' '}
+                  ? `${Math.round((summary.totalNetTons - summary.informalTons) * 1000).toLocaleString()} kg (${formatFixedWithCommas(summary.totalNetTons - summary.informalTons, 3)} tonnes)`
+                  : `${formatLedgerTons(Math.max(0, summary.totalNetTons - summary.informalTons))} tonnes`}{' '}
                 collected via dedicated commercial fleets and bins.
               </span>
             </div>
@@ -823,7 +827,7 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
             if (Math.abs(sumRounded2 - totalRounded2) > 0.001) {
               return (
                 <p className="text-[10px] font-mono text-slate-500">
-                  Rounding Note: Displayed 2-decimal split ({summary.informalTons.toFixed(2)} t + {formalTons.toFixed(2)} t = {sumRounded2.toFixed(2)} t) differs slightly from {totalRounded2.toFixed(2)} t due to independent rounding; exact unrounded weights reconcile to {summary.totalNetTons.toFixed(3)} t ({formatKgValue(summary.totalNetTons * 1000)} kg).
+                  Rounding Note: Displayed 2-decimal split ({formatFixedWithCommas(summary.informalTons, 2)} t + {formatFixedWithCommas(formalTons, 2)} t = {formatFixedWithCommas(sumRounded2, 2)} t) differs slightly from {formatFixedWithCommas(totalRounded2, 2)} t due to independent rounding; exact unrounded weights reconcile to {formatFixedWithCommas(summary.totalNetTons, 3)} t ({formatKgValue(summary.totalNetTons * 1000)} kg).
                 </p>
               );
             }
@@ -1137,7 +1141,7 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
                               </span>
                             </>
                           ) : (
-                            <span className="text-slate-400">-</span>
+                            <span className="text-slate-400">—</span>
                           )}
                         </td>
                       </tr>
@@ -1259,7 +1263,7 @@ Independent reporting aid — not affiliated with or endorsed by DFFE, SAWIC/SAW
               <strong>Methodology &amp; Source Data Basis:</strong> Actual mass and volume totals reported in this ledger come directly from client-supplied and contractor-logged verified weighbridge tickets, collection manifests, and Safe Disposal Certificates (SDCs), with unverified entries transparently flagged as Tier 2 Self-Reported / Pending Verification. GHG (Scope 3 CO2e), energy, water, compost, and tree equivalents are non-binding indicative estimates modeled per <strong>1,000 kg metric tonne</strong> on published lifecycle and waste frameworks — specifically <strong>US EPA WARM v16</strong> (adjusted from short tons to metric tonnes), <strong>UK DESNZ/DEFRA GHG Conversion Factors</strong>, <strong>IPCC 2006 Guidelines</strong>, and <strong>South African DFFE Grid Emission Factors</strong> (2024 NGGEF 0.960 tCO2e/MWh; 2022 NGGEF 0.931 tCO2e/MWh; DLGEF 0.071 tCO2e/MWh) — for internal ESG tracking, JSE Sustainability Disclosure Guidance, GRI 306, and IFRS S1/S2 support.
             </p>
             <p className="text-[11px] text-slate-700 pt-1.5 border-t border-slate-200/90">
-              <strong>Independence, Statutory &amp; Non-Affiliation Notice:</strong> This platform is an independent sustainability reporting aid and is <strong>not officially affiliated with, approved by, or endorsed by DFFE, SAWIC/SAWIS, UK DESNZ/DEFRA, the US EPA, SANAS, or any South African Producer Responsibility Organisation (PRO)</strong> (including PETCO, Polyco, Fibre Circle, MetPac-SA, The Glass Recycling Company, eWASA, or the ROSE Foundation). Categorisation references the National Environmental Management: Waste Act (Act 59 of 2008), SAWIC codes (GW 20 &amp; GW 50–55), Section 18 EPR Regulations, and the DFFE National Norms and Standards for the Treatment of Organic Waste (noting organic waste falls outside Section 18 packaging EPR). Outputs do not constitute a SANAS-accredited verification, certified carbon offset credits, or a statutory SAWIS/PRO filing.
+              <strong>Independence, Statutory &amp; Non-Affiliation Notice:</strong> This platform is an independent sustainability reporting aid and is <strong>not officially affiliated with, approved by, or endorsed by DFFE, SAWIC/SAWIS, UK DESNZ/DEFRA, the US EPA, SANAS, or any South African Producer Responsibility Organisation (PRO)</strong> (including PETCO, Polyco, Fibre Circle, MetPac-SA, The Glass Recycling Company, eWASA, or the ROSE Foundation). Categorisation references the National Environmental Management: Waste Act (Act 59 of 2008), SAWIC codes (GW 10 / GW 99, GW 18, GW 20 &amp; GW 50–53), Section 18 EPR Regulations, and the DFFE National Norms and Standards for the Treatment of Organic Waste (noting organic waste falls outside Section 18 packaging EPR). Outputs do not constitute a SANAS-accredited verification, certified carbon offset credits, or a statutory SAWIS/PRO filing.
             </p>
           </div>
 

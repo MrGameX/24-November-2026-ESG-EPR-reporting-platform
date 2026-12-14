@@ -53,7 +53,7 @@ export const EsgEquivalenciesCard: React.FC<EsgEquivalenciesCardProps> = ({
             <span className="text-[10px] font-normal text-slate-500 ml-1 whitespace-nowrap">kg</span>
           </p>
           <span className="text-[10px] text-slate-500 font-mono break-words block whitespace-nowrap">
-            ({(equiv.totalCo2eAvoidedKg / 1000).toFixed(equiv.totalCo2eAvoidedKg > 0 && equiv.totalCo2eAvoidedKg < 1000 ? 3 : 2)} tCO2e)
+            ({formatLedgerTons(equiv.totalCo2eAvoidedKg / 1000)} tCO2e)
           </span>
         </div>
 
@@ -142,7 +142,7 @@ export const EsgEquivalenciesCard: React.FC<EsgEquivalenciesCardProps> = ({
             </span>
           </div>
           <span className="font-mono text-[10px] text-emerald-800 font-semibold">
-            Compost applied to {equiv.organicCompostEligibleTons.toFixed(2)} t (Composting/BSF)
+            Compost applied to {formatLedgerTons(equiv.organicCompostEligibleTons)} t (Composting/BSF)
           </span>
         </div>
       )}

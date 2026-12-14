@@ -6,7 +6,7 @@ import {
   SA_CONVERSION_FACTORS,
 } from '../types/report';
 import { calculateItemMetrics } from '../utils/reportCalculator';
-import { formatKgValue, formatLedgerTons } from '../utils/formatters';
+import { formatKgValue, formatLedgerTons, formatFixedWithCommas } from '../utils/formatters';
 import { BarChart3 } from 'lucide-react';
 
 interface GeneralAnalyticsChartsProps {
@@ -90,7 +90,7 @@ export const GeneralAnalyticsCharts: React.FC<GeneralAnalyticsChartsProps> = ({
       ? '0 tCO2e'
       : tco2 < 1
         ? `${Math.round(tco2 * 1000).toLocaleString()} kg CO2e`
-        : `${tco2.toFixed(2)} tCO2e`;
+        : `${formatLedgerTons(tco2)} tCO2e`;
 
   if (summary.totalGrossTons <= 0 && summary.totalNetTons <= 0) {
     return (
@@ -283,7 +283,7 @@ export const GeneralAnalyticsCharts: React.FC<GeneralAnalyticsChartsProps> = ({
               >
                 {totalCo2 > 0 && totalCo2 < 1
                   ? `${Math.round(totalCo2 * 1000)}`
-                  : totalCo2.toFixed(1)}
+                  : formatFixedWithCommas(totalCo2, 1)}
               </text>
               <text
                 x="60"

@@ -8,6 +8,7 @@ import {
   SAMPLE_HAZARDOUS_WORKED_ENTRIES,
 } from '../utils/hazardousCalculator';
 import { generateAndDownloadPDF } from '../utils/pdfGenerator';
+import { formatLedgerTons } from '../utils/formatters';
 import { HazardousInputSection } from './HazardousInputSection';
 import { HazardousReportPreview } from './HazardousReportPreview';
 import { SharePdfModal } from './SharePdfModal';
@@ -22,6 +23,12 @@ import {
   Loader2,
 } from 'lucide-react';
 
+interface ExternalDocRef {
+  normalizedDoc: string;
+  linkedEntryIds?: string[];
+  label: string;
+}
+
 interface HazardousPortalProps {
   parties: ReportParties;
   entries: HazardousWasteEntry[];
@@ -32,6 +39,7 @@ interface HazardousPortalProps {
   onNavigateToWeee?: () => void;
   scannerSlot?: React.ReactNode;
   auditLedgerSlot?: React.ReactNode;
+  externalDocRefs?: ExternalDocRef[];
 }
 
 export const HazardousPortal: React.FC<HazardousPortalProps> = ({
@@ -44,6 +52,7 @@ export const HazardousPortal: React.FC<HazardousPortalProps> = ({
   onNavigateToWeee,
   scannerSlot,
   auditLedgerSlot,
+  externalDocRefs = [],
 }) => {
   const [viewMode, setViewMode] = useState<'split' | 'form' | 'report'>('split');
 
@@ -110,7 +119,7 @@ export const HazardousPortal: React.FC<HazardousPortalProps> = ({
           <span className="text-xs font-mono text-slate-800 font-semibold tabular-nums whitespace-nowrap">
             {hazSummary.totalGeneratedTons > 0 && hazSummary.totalGeneratedTons < 1
               ? `${Math.round(hazSummary.totalGeneratedKg).toLocaleString()} kg`
-              : `${hazSummary.totalGeneratedTons.toFixed(2)} t`}{' '}
+              : `${formatLedgerTons(hazSummary.totalGeneratedTons)} t`}{' '}
             · {hazSummary.hazardousDiversionRatePct.toFixed(1)}% Diverted
           </span>
         </div>
@@ -340,6 +349,7 @@ export const HazardousPortal: React.FC<HazardousPortalProps> = ({
             entries={entries}
             onEntriesChange={onEntriesChange}
             onNavigateToWeee={onNavigateToWeee}
+            externalDocRefs={externalDocRefs}
           />
         </div>
 

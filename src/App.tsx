@@ -44,10 +44,12 @@ import {
   BENCHMARK_1000T_ENTRIES,
   createBlankMaterialEntry,
   calculateReportSummary,
+  isValidEvidenceRef,
 } from './utils/reportCalculator';
 import {
   createBlankHazardousEntry,
   SAMPLE_HAZARDOUS_WORKED_ENTRIES,
+  isValidHazText,
 } from './utils/hazardousCalculator';
 import { generateAndDownloadPDF } from './utils/pdfGenerator';
 import {
@@ -118,18 +120,77 @@ export default function App() {
 
   const confirmedDocNumbers = Array.from(
     new Set([
-      ...auditLedger.map((r) => r.normalizedDocNumber),
+      ...auditLedger.map((r) => normalizeDocNumber(r.normalizedDocNumber)).filter(Boolean),
       ...entries
-        .map((e) => normalizeDocNumber(e.documentRef || ''))
+        .filter(
+          (e) =>
+            e.documentProofType !== 'None / Self-Reported' &&
+            isValidEvidenceRef(e.documentRef)
+        )
+        .map((e) => normalizeDocNumber(e.documentRef))
         .filter(Boolean),
       ...hazEntries
-        .flatMap((h) => [
-          normalizeDocNumber(h.weighbridgeTicketNo || ''),
-          normalizeDocNumber(h.certificateRef || ''),
-        ])
+        .flatMap((h) => {
+          const refs: string[] = [];
+          if (isValidHazText(h.weighbridgeTicketNo)) {
+            refs.push(normalizeDocNumber(h.weighbridgeTicketNo));
+          }
+          if (
+            h.certificateStatus !== 'Pending Verification / Not Provided' &&
+            isValidHazText(h.certificateRef)
+          ) {
+            refs.push(normalizeDocNumber(h.certificateRef));
+          }
+          return refs;
+        })
         .filter(Boolean),
     ])
   );
+
+  const recyclableExternalDocs = [
+    ...auditLedger.map((r) => ({
+      normalizedDoc: normalizeDocNumber(r.normalizedDocNumber),
+      linkedEntryIds: r.linkedEntryIds,
+      label: 'Audit Evidence Ledger',
+    })),
+    ...hazEntries.flatMap((h) => {
+      const refs: { normalizedDoc: string; label: string }[] = [];
+      if (isValidHazText(h.weighbridgeTicketNo)) {
+        refs.push({
+          normalizedDoc: normalizeDocNumber(h.weighbridgeTicketNo),
+          label: 'Hazardous Waste Portal',
+        });
+      }
+      if (
+        h.certificateStatus !== 'Pending Verification / Not Provided' &&
+        isValidHazText(h.certificateRef)
+      ) {
+        refs.push({
+          normalizedDoc: normalizeDocNumber(h.certificateRef),
+          label: 'Hazardous Waste Portal',
+        });
+      }
+      return refs;
+    }),
+  ].filter((d) => Boolean(d.normalizedDoc));
+
+  const hazardousExternalDocs = [
+    ...auditLedger.map((r) => ({
+      normalizedDoc: normalizeDocNumber(r.normalizedDocNumber),
+      linkedEntryIds: r.linkedEntryIds,
+      label: 'Audit Evidence Ledger',
+    })),
+    ...entries
+      .filter(
+        (e) =>
+          e.documentProofType !== 'None / Self-Reported' &&
+          isValidEvidenceRef(e.documentRef)
+      )
+      .map((e) => ({
+        normalizedDoc: normalizeDocNumber(e.documentRef),
+        label: 'General & EPR Recycling',
+      })),
+  ].filter((d) => Boolean(d.normalizedDoc));
 
   useEffect(() => {
     return () => {
@@ -790,6 +851,7 @@ export default function App() {
             onResetBlank={handleResetHazBlank}
             onLoadSample={handleLoadHazSample}
             onNavigateToWeee={() => setActivePortal('weee')}
+            externalDocRefs={hazardousExternalDocs}
             scannerSlot={
               <SmartDocumentScanner
                 activeStreamMode="HAZARDOUS"
@@ -893,6 +955,7 @@ export default function App() {
                   entries={entries}
                   onPartiesChange={handlePartiesChange}
                   onEntriesChange={handleEntriesChange}
+                  externalDocRefs={recyclableExternalDocs}
                   scannerSlot={
                     <SmartDocumentScanner
                       activeStreamMode="RECYCLABLES"

@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ShieldAlert,
 } from 'lucide-react';
+import { formatLedgerTons } from '../utils/formatters';
 
 interface PilotBannerProps {
   activePortal?: 'general' | 'hazardous' | 'weee' | 'epr_exposure' | 'faq';
@@ -95,7 +96,7 @@ export const PilotBanner: React.FC<PilotBannerProps> = ({
               <span className="font-bold text-white tabular-nums">
                 {totalNetTons > 0 && totalNetTons < 1
                   ? `${Math.round(totalNetTons * 1000).toLocaleString()} kg`
-                  : `${totalNetTons.toFixed(2)} t`}
+                  : `${formatLedgerTons(totalNetTons)} t`}
               </span>
               <span className="text-slate-500">|</span>
               <span className="text-slate-400">Tier 1:</span>

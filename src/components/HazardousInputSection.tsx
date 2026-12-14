@@ -14,8 +14,10 @@ import {
   calculateHazardousItemMetrics,
   createBlankHazardousEntry,
   SAMPLE_HAZARDOUS_WORKED_ENTRIES,
+  isValidHazText,
 } from '../utils/hazardousCalculator';
-import { formatKgValue } from '../utils/formatters';
+import { formatKgValue, formatFixedWithCommas } from '../utils/formatters';
+import { normalizeDocNumber } from '../utils/documentScannerMapper';
 import {
   AlertTriangle,
   Plus,
@@ -33,6 +35,12 @@ import {
   HelpCircle,
 } from 'lucide-react';
 
+interface ExternalDocRef {
+  normalizedDoc: string;
+  linkedEntryIds?: string[];
+  label: string;
+}
+
 interface HazardousInputSectionProps {
   includeHazardous: boolean;
   onToggleInclude: (enabled: boolean) => void;
@@ -40,6 +48,7 @@ interface HazardousInputSectionProps {
   onEntriesChange: (updated: HazardousWasteEntry[]) => void;
   standaloneMode?: boolean;
   onNavigateToWeee?: () => void;
+  externalDocRefs?: ExternalDocRef[];
 }
 
 const PRESET_CATEGORIES: HazardousStreamPreset[] = Object.keys(
@@ -264,11 +273,53 @@ export const HazardousInputSection: React.FC<HazardousInputSectionProps> = ({
   onEntriesChange,
   standaloneMode = false,
   onNavigateToWeee,
+  externalDocRefs = [],
 }) => {
   const [showAuditDrawer, setShowAuditDrawer] = useState<boolean>(false);
   const [dragOverHazId, setDragOverHazId] = useState<string | null>(null);
   const [openHelpIds, setOpenHelpIds] = useState<Record<string, boolean>>({});
   const [openResidueIds, setOpenResidueIds] = useState<Record<string, boolean>>({});
+  const [focusedFieldKey, setFocusedFieldKey] = useState<string | null>(null);
+  const [docDrafts, setDocDrafts] = useState<Record<string, string>>({});
+  const [duplicateDocErrors, setDuplicateDocErrors] = useState<Record<string, string>>({});
+
+  const findDuplicateHazDocMatch = (
+    entryId: string,
+    candidateRaw: string
+  ): string | null => {
+    if (!isValidHazText(candidateRaw)) return null;
+    const norm = normalizeDocNumber(candidateRaw);
+    if (!norm) return null;
+
+    // Note: on the same row, weighbridgeTicketNo and certificateRef can match (e.g. single scanned slip),
+    // so only check other hazardous rows (other.id !== entryId) and external doc refs not linked to this row.
+    const siblingIdx = entries.findIndex((other) => {
+      if (other.id === entryId) return false;
+      const ticketMatch =
+        isValidHazText(other.weighbridgeTicketNo) &&
+        normalizeDocNumber(other.weighbridgeTicketNo) === norm;
+      const certMatch =
+        other.certificateStatus !== 'Pending Verification / Not Provided' &&
+        isValidHazText(other.certificateRef) &&
+        normalizeDocNumber(other.certificateRef) === norm;
+      return ticketMatch || certMatch;
+    });
+
+    if (siblingIdx >= 0) {
+      return `Duplicate Document # (${norm}) is already logged on HW #${siblingIdx + 1}. Duplicate submissions are blocked.`;
+    }
+
+    const extMatch = externalDocRefs.find(
+      (ext) =>
+        ext.normalizedDoc === norm &&
+        !(ext.linkedEntryIds && ext.linkedEntryIds.includes(entryId))
+    );
+    if (extMatch) {
+      return `Duplicate Document # (${norm}) is already logged in ${extMatch.label}. Duplicate submissions are blocked.`;
+    }
+
+    return null;
+  };
 
   const toggleHelpForRow = (id: string) => {
     setOpenHelpIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -894,7 +945,7 @@ export const HazardousInputSection: React.FC<HazardousInputSectionProps> = ({
                           {metrics.hasValidDensity ? (
                             <>
                               <strong className="font-mono text-slate-900">
-                                = {formatKgValue(metrics.massKg)} kg ({metrics.massTons.toFixed(3)} t)
+                                = {formatKgValue(metrics.massKg)} kg ({formatFixedWithCommas(metrics.massTons, 3)} t)
                               </strong>{' '}
                               · Oil ≈ 0.85–0.88, Water = 1.00, Sludge ≈ 1.15.
                             </>
@@ -910,7 +961,7 @@ export const HazardousInputSection: React.FC<HazardousInputSectionProps> = ({
                           <span>Direct Scale Mass</span>
                         </span>
                         <span className="font-mono font-bold text-slate-900 text-xs mt-0.5">
-                          {formatKgValue(metrics.massKg)} kg ({metrics.massTons.toFixed(3)} t)
+                          {formatKgValue(metrics.massKg)} kg ({formatFixedWithCommas(metrics.massTons, 3)} t)
                         </span>
                       </div>
                     )}
@@ -994,12 +1045,12 @@ export const HazardousInputSection: React.FC<HazardousInputSectionProps> = ({
                           <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono bg-slate-50 p-2 rounded-lg border border-slate-200">
                             <span className="text-emerald-900 font-bold">
                               Recovered / Treated: {formatKgValue(metrics.divertedKg)} kg (
-                              {metrics.divertedTons.toFixed(3)} t)
+                              {formatFixedWithCommas(metrics.divertedTons, 3)} t)
                             </span>
                             <span className="text-slate-600">
                               Residue / Landfilled (0 credit):{' '}
                               {formatKgValue(metrics.landfilledKg)} kg (
-                              {metrics.landfilledTons.toFixed(3)} t)
+                              {formatFixedWithCommas(metrics.landfilledTons, 3)} t)
                             </span>
                           </div>
                         </div>
@@ -1027,7 +1078,7 @@ export const HazardousInputSection: React.FC<HazardousInputSectionProps> = ({
                     </span>
                     <span className="font-sans text-[10px] font-semibold text-slate-500">
                       {metrics.hasPartialLandfillSplit
-                        ? `Split Route (${metrics.divertedTons.toFixed(3)} t diverted · ${metrics.landfilledTons.toFixed(3)} t landfilled @ 0 credit)`
+                        ? `Split Route (${formatFixedWithCommas(metrics.divertedTons, 3)} t diverted · ${formatFixedWithCommas(metrics.landfilledTons, 3)} t landfilled @ 0 credit)`
                         : metrics.isLandfilled
                         ? 'Disposal Route (0% Diverted · 0 Recovery Credit)'
                         : 'Treatment / Recovery Route (Diverted from Landfill)'}
@@ -1043,14 +1094,55 @@ export const HazardousInputSection: React.FC<HazardousInputSectionProps> = ({
                       <input
                         type="text"
                         maxLength={120}
-                        value={entry.weighbridgeTicketNo}
-                        onChange={(e) =>
-                          handleUpdateEntry(entry.id, {
-                            weighbridgeTicketNo: e.target.value,
-                          })
+                        value={
+                          focusedFieldKey === `${entry.id}:ticket`
+                            ? docDrafts[`${entry.id}:ticket`] ?? entry.weighbridgeTicketNo
+                            : entry.weighbridgeTicketNo
                         }
+                        onFocus={() => {
+                          const key = `${entry.id}:ticket`;
+                          setFocusedFieldKey(key);
+                          setDocDrafts((prev) => ({
+                            ...prev,
+                            [key]: entry.weighbridgeTicketNo,
+                          }));
+                        }}
+                        onChange={(e) => {
+                          const key = `${entry.id}:ticket`;
+                          const nextVal = e.target.value;
+                          setDocDrafts((prev) => ({ ...prev, [key]: nextVal }));
+                          const dupErr = findDuplicateHazDocMatch(entry.id, nextVal);
+                          if (dupErr) {
+                            setDuplicateDocErrors((prev) => ({
+                              ...prev,
+                              [entry.id]: dupErr,
+                            }));
+                            return;
+                          }
+                          setDuplicateDocErrors((prev) => {
+                            if (!prev[entry.id]) return prev;
+                            const copy = { ...prev };
+                            delete copy[entry.id];
+                            return copy;
+                          });
+                          handleUpdateEntry(entry.id, {
+                            weighbridgeTicketNo: nextVal,
+                          });
+                        }}
+                        onBlur={() => {
+                          const key = `${entry.id}:ticket`;
+                          setFocusedFieldKey((prev) => (prev === key ? null : prev));
+                          setDocDrafts((prev) => ({
+                            ...prev,
+                            [key]: entry.weighbridgeTicketNo,
+                          }));
+                        }}
                         placeholder="Pending Verification"
-                        className="w-full p-2 bg-white border border-slate-300 rounded-lg text-slate-900 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                        className={`w-full p-2 border rounded-lg font-mono text-xs focus:outline-none focus:ring-1 ${
+                          duplicateDocErrors[entry.id]
+                            ? 'bg-rose-50 border-rose-400 text-rose-900 focus:ring-rose-600'
+                            : 'bg-white border-slate-300 text-slate-900 focus:ring-emerald-600'
+                        }`}
                       />
                     </div>
 
@@ -1096,12 +1188,20 @@ export const HazardousInputSection: React.FC<HazardousInputSectionProps> = ({
                       </label>
                       <select
                         value={entry.certificateStatus}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          const nextStatus = e.target.value as HazardousCertificateStatus;
+                          if (nextStatus === 'Pending Verification / Not Provided') {
+                            setDuplicateDocErrors((prev) => {
+                              if (!prev[entry.id]) return prev;
+                              const copy = { ...prev };
+                              delete copy[entry.id];
+                              return copy;
+                            });
+                          }
                           handleUpdateEntry(entry.id, {
-                            certificateStatus: e.target
-                              .value as HazardousCertificateStatus,
-                          })
-                        }
+                            certificateStatus: nextStatus,
+                          });
+                        }}
                         className="w-full p-2 bg-white border border-slate-300 rounded-lg text-slate-900 font-medium text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"
                       >
                         {CERTIFICATE_STATUSES.map((st) => (
@@ -1119,26 +1219,84 @@ export const HazardousInputSection: React.FC<HazardousInputSectionProps> = ({
                       <input
                         type="text"
                         maxLength={120}
-                        value={entry.certificateRef}
-                        disabled={!hasCertOrManifest}
-                        onChange={(e) =>
-                          handleUpdateEntry(entry.id, {
-                            certificateRef: e.target.value,
-                          })
+                        value={
+                          focusedFieldKey === `${entry.id}:cert`
+                            ? docDrafts[`${entry.id}:cert`] ?? entry.certificateRef
+                            : entry.certificateRef
                         }
+                        disabled={!hasCertOrManifest}
+                        onFocus={() => {
+                          const key = `${entry.id}:cert`;
+                          setFocusedFieldKey(key);
+                          setDocDrafts((prev) => ({
+                            ...prev,
+                            [key]: entry.certificateRef,
+                          }));
+                        }}
+                        onChange={(e) => {
+                          const key = `${entry.id}:cert`;
+                          const nextVal = e.target.value;
+                          setDocDrafts((prev) => ({ ...prev, [key]: nextVal }));
+                          const dupErr = findDuplicateHazDocMatch(entry.id, nextVal);
+                          if (dupErr) {
+                            setDuplicateDocErrors((prev) => ({
+                              ...prev,
+                              [entry.id]: dupErr,
+                            }));
+                            return;
+                          }
+                          setDuplicateDocErrors((prev) => {
+                            if (!prev[entry.id]) return prev;
+                            const copy = { ...prev };
+                            delete copy[entry.id];
+                            return copy;
+                          });
+                          handleUpdateEntry(entry.id, {
+                            certificateRef: nextVal,
+                          });
+                        }}
+                        onBlur={() => {
+                          const key = `${entry.id}:cert`;
+                          setFocusedFieldKey((prev) => (prev === key ? null : prev));
+                          setDocDrafts((prev) => ({
+                            ...prev,
+                            [key]: entry.certificateRef,
+                          }));
+                        }}
                         placeholder={
                           hasCertOrManifest
                             ? 'Enter SDC / Manifest Ref #'
                             : 'Select status first'
                         }
                         className={`w-full p-2 border rounded-lg font-mono text-xs ${
-                          hasCertOrManifest
-                            ? 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-600'
-                            : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                          !hasCertOrManifest
+                            ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                            : duplicateDocErrors[entry.id]
+                            ? 'bg-rose-50 border-rose-400 text-rose-900 focus:outline-none focus:ring-1 focus:ring-rose-600'
+                            : 'bg-white border-slate-300 text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-600'
                         }`}
                       />
                     </div>
                   </div>
+
+                  {duplicateDocErrors[entry.id] && (
+                    <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-900 font-medium flex items-center justify-between gap-2">
+                      <span>{duplicateDocErrors[entry.id]}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDuplicateDocErrors((prev) => {
+                            const copy = { ...prev };
+                            delete copy[entry.id];
+                            return copy;
+                          })
+                        }
+                        className="text-[10px] underline text-rose-700 hover:text-rose-900 cursor-pointer shrink-0"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  )}
 
                   {/* File Upload Box for Hazardous Certificate / Weighbridge / Lab SDS & TCLP */}
                   <div className="pt-2 border-t border-slate-200/70">

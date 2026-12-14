@@ -233,7 +233,7 @@ export const WeeePortal: React.FC<WeeePortalProps> = ({
           <span className="text-xs font-mono text-slate-800 font-semibold tabular-nums whitespace-nowrap">
             {summary.totalCreditedDivertedTonnes > 0 && summary.totalCreditedDivertedTonnes < 1
               ? `${formatKgValue(summary.totalCreditedDivertedKg)} kg`
-              : `${summary.totalCreditedDivertedTonnes.toFixed(2)} t`}{' '}
+              : `${formatLedgerTons(summary.totalCreditedDivertedTonnes)} t`}{' '}
             Credited · {formatKgValue(summary.totalHazardousHandoverKg)} kg Class A Handover
           </span>
         </div>

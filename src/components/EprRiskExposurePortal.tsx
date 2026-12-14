@@ -1265,8 +1265,8 @@ export const EprRiskExposurePortal: React.FC<EprRiskExposurePortalProps> = ({
                                 : 'text-amber-800'
                             }`}
                           >
-                            {calc.gapVsTargetTons >= 0 ? '+' : ''}
-                            {formatLedgerTons(calc.gapVsTargetTons)} t
+                            {calc.gapVsTargetTons >= 0 ? '+' : '−'}
+                            {formatLedgerTons(Math.abs(calc.gapVsTargetTons))} t
                           </div>
                           <span className="text-[10px] font-sans text-slate-500 block">
                             {calc.row.placedOnMarketTons === 0 &&
@@ -1405,8 +1405,8 @@ export const EprRiskExposurePortal: React.FC<EprRiskExposurePortalProps> = ({
                           : 'text-amber-800'
                       }`}
                     >
-                      {summary.totalGapVsTargetTons >= 0 ? '+' : ''}
-                      {formatLedgerTons(summary.totalGapVsTargetTons)} t
+                      {summary.totalGapVsTargetTons >= 0 ? '+' : '−'}
+                      {formatLedgerTons(Math.abs(summary.totalGapVsTargetTons))} t
                     </td>
                     <td className="py-3 px-3 text-right">
                       {summary.overallRecoveryVsPomPercent !== null
@@ -1784,7 +1784,7 @@ export const EprRiskExposurePortal: React.FC<EprRiskExposurePortalProps> = ({
                 <span className="text-[11px] text-slate-300 font-mono tabular-nums block">
                   Sensitivity ({snapshot.sensitivityPercent >= 0 ? '+' : ''}
                   {snapshot.sensitivityPercent}%):{' '}
-                  {summary.sensitivityDeltaZar < 0 ? '-' : '+'}
+                  {summary.sensitivityDeltaZar < 0 ? '−' : '+'}
                   {formatZarCurrency(Math.abs(summary.sensitivityDeltaZar))}
                 </span>
               </div>

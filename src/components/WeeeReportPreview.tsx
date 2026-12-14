@@ -11,7 +11,7 @@ import {
   calculateWeeeSummary,
   isValidWeeeRef,
 } from '../utils/weeeCalculator';
-import { formatAirspaceM3, formatKgValue, formatLedgerTons } from '../utils/formatters';
+import { formatAirspaceM3, formatKgValue, formatLedgerTons, formatFixedWithCommas } from '../utils/formatters';
 import {
   MeasuredPrimaryBadge,
   ModeledEstimateBadge,
@@ -62,17 +62,17 @@ Reporting Period: ${parties.reportingPeriod.trim() || NOT_PROVIDED}
 Report Reference: ${parties.reportReference.trim() || 'Not Provided'}
 
 MASS BALANCE & DE-POLLUTION GATE:
-- Gross WEEE Weighbridge Intake: ${formatKgValue(summary.totalGrossIntakeKg)} kg (${summary.totalGrossIntakeTonnes.toFixed(3)} t)
+- Gross WEEE Weighbridge Intake: ${formatKgValue(summary.totalGrossIntakeKg)} kg (${formatFixedWithCommas(summary.totalGrossIntakeTonnes, 3)} t)
 - Decoupled Portable Batteries (Separate EPR): ${formatKgValue(summary.totalPortableBatteriesKg)} kg
 - Decoupled Lighting / Lamps (Separate EPR): ${formatKgValue(summary.totalLightingKg)} kg
-- Net Parent WEEE Subject to GW18/HW19: ${formatKgValue(summary.totalParentWeeeNetKg)} kg (${summary.totalParentWeeeNetTonnes.toFixed(3)} t)
-- Credited De-Polluted WEEE Diverted (GW18 + Certs): ${formatKgValue(summary.totalCreditedDivertedKg)} kg (${summary.totalCreditedDivertedTonnes.toFixed(3)} t)
-- Auto-Routed Class A Hazardous Fraction (0% Credit): ${formatKgValue(summary.totalHazardousHandoverKg)} kg (${summary.totalHazardousHandoverTonnes.toFixed(3)} t)
+- Net Parent WEEE Subject to GW18/HW19: ${formatKgValue(summary.totalParentWeeeNetKg)} kg (${formatFixedWithCommas(summary.totalParentWeeeNetTonnes, 3)} t)
+- Credited De-Polluted WEEE Diverted (GW18 + Certs): ${formatKgValue(summary.totalCreditedDivertedKg)} kg (${formatFixedWithCommas(summary.totalCreditedDivertedTonnes, 3)} t)
+- Auto-Routed Class A Hazardous Fraction (0% Credit): ${formatKgValue(summary.totalHazardousHandoverKg)} kg (${formatFixedWithCommas(summary.totalHazardousHandoverTonnes, 3)} t)
 - Blocked Potential (Un-Depolluted HW19 / Missing Proof): ${formatKgValue(summary.totalBlockedPotentialKg)} kg (0% credit)
 
 MODELED RESOURCE & CARBON AVOIDANCE (DE-POLLUTED GW18 ONLY):
-- Component Embodied Carbon Avoided: ${summary.totalCo2eAvoidedTonnes.toFixed(3)} tCO2e
-- Landfill Airspace Saved (0.15-0.35 t/m3): ${formatAirspaceM3(summary.totalLandfillAirspaceSavedM3)} m3
+- Component Embodied Carbon Avoided: ${formatFixedWithCommas(summary.totalCo2eAvoidedTonnes, 3)} tCO2e
+- Landfill Airspace Saved (0.15–0.35 t/m3): ${formatAirspaceM3(summary.totalLandfillAirspaceSavedM3)} m3
 
 Independent reporting aid — not officially affiliated with DFFE, SAWIC/SAWIS, eWASA, ERA, SANAS, or any PRO.`;
     navigator.clipboard?.writeText?.(text);
@@ -406,16 +406,16 @@ Independent reporting aid — not officially affiliated with DFFE, SAWIC/SAWIS, 
                       {row.bulkDensityTonPerM3.toFixed(2)} t/m3
                     </td>
                     <td className="py-2 px-3 text-right tabular-nums">
-                      {row.placedOnMarketTons.toFixed(3)} t
+                      {formatFixedWithCommas(row.placedOnMarketTons, 3)} t
                     </td>
                     <td className="py-2 px-3 text-right tabular-nums">
                       {row.targetPercent > 0 ? `${row.targetPercent.toFixed(1)}%` : 'Needs Target'}
                     </td>
                     <td className="py-2 px-3 text-right tabular-nums">
-                      {row.targetTonnes.toFixed(3)} t
+                      {formatFixedWithCommas(row.targetTonnes, 3)} t
                     </td>
                     <td className="py-2 px-3 text-right tabular-nums font-bold text-emerald-800">
-                      {row.creditedDivertedTonnes.toFixed(3)} t
+                      {formatFixedWithCommas(row.creditedDivertedTonnes, 3)} t
                     </td>
                     <td
                       className={`py-2 px-3 text-right tabular-nums font-bold ${
@@ -428,7 +428,7 @@ Independent reporting aid — not officially affiliated with DFFE, SAWIC/SAWIS, 
                     >
                       {row.targetTonnes <= 0
                         ? 'Needs Input'
-                        : `${row.gapVsTargetTonnes >= 0 ? '+' : ''}${row.gapVsTargetTonnes.toFixed(3)} t`}
+                        : `${row.gapVsTargetTonnes >= 0 ? '+' : '−'}${formatFixedWithCommas(Math.abs(row.gapVsTargetTonnes), 3)} t`}
                     </td>
                   </tr>
                 ))}
@@ -487,7 +487,7 @@ Independent reporting aid — not officially affiliated with DFFE, SAWIC/SAWIS, 
                         {formatKgValue(totalLoggedKg)} kg
                       </td>
                       <td className="py-2 px-3 text-right tabular-nums font-bold text-emerald-800">
-                        {totalCreditedCo2.toFixed(3)} tCO2e
+                        {formatFixedWithCommas(totalCreditedCo2, 3)} tCO2e
                       </td>
                     </tr>
                   );
@@ -533,7 +533,7 @@ Independent reporting aid — not officially affiliated with DFFE, SAWIC/SAWIS, 
                     kg logged
                   </td>
                   <td className="py-2.5 px-3 text-right tabular-nums text-emerald-800">
-                    {summary.totalCo2eAvoidedTonnes.toFixed(3)} tCO2e
+                    {formatFixedWithCommas(summary.totalCo2eAvoidedTonnes, 3)} tCO2e
                   </td>
                 </tr>
               </tfoot>
